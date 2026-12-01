@@ -56,3 +56,89 @@
     animation: none;
   }
 }
+
+/* ---- Scene animations ---------------------------------------------------- */
+
+.breathe {
+  animation: breathe 4s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.035); }
+}
+
+.zzz text {
+  animation: zzz 3s ease-in-out infinite;
+}
+.zzz text:nth-child(2) {
+  animation-delay: 0.8s;
+}
+@keyframes zzz {
+  0% { opacity: 0; transform: translateY(6px); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+
+.pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes pulse-soft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+/* Side-view cat: legs swing only while `.is-walking` is set by the yarn chase. */
+.side-cat .leg {
+  transition: transform 200ms ease;
+}
+.side-cat.is-walking .leg-a {
+  animation: leg-swing 0.42s ease-in-out infinite alternate;
+}
+.side-cat.is-walking .leg-b {
+  animation: leg-swing 0.42s ease-in-out infinite alternate-reverse;
+}
+.side-cat-tail {
+  animation: ill-tail-sway 2.6s ease-in-out infinite;
+}
+@keyframes leg-swing {
+  from { transform: rotate(-22deg); }
+  to { transform: rotate(22deg); }
+}
+
+/* Paw loader */
+.paw-step {
+  animation: paw-step 1.2s ease-in-out infinite;
+  opacity: 0.25;
+}
+@keyframes paw-step {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-4px); }
+}
+
+/* Saved heart */
+.heart-pop {
+  animation: heart-pop 380ms var(--ease-bounce);
+}
+@keyframes heart-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+/* Confirmation envelope */
+.float-up {
+  animation: float-up 2.8s ease-in-out infinite;
+}
+@keyframes float-up {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathe, .zzz text, .pulse-soft, .side-cat .leg, .side-cat-tail, .paw-step, .heart-pop, .float-up {
+    animation: none !important;
+  }
+  .paw-step { opacity: 1; }
+}
