@@ -1,6 +1,6 @@
 # PawStay - Business Rules
 
-Each rule has a stable ID so it can be traced to code (`src/features/**/rules.ts`) and to tests.
+Each rule has a stable ID so it can be traced to code (`src/features/*/logic.ts`, where comments cite the IDs) and to tests (`*.test.ts`, whose test names cite the IDs).
 "Facility rule" means the rule's *value* comes from the individual facility's `FacilityPolicy`;
 PawStay never applies one universal boarding policy.
 
@@ -24,8 +24,9 @@ PawStay never applies one universal boarding policy.
 | BR-B-04 | The selected pet's species must be accepted by the facility. |
 | BR-B-05 | The pet must meet the facility's `minimumAgeMonths` (facility rule). |
 | BR-B-06 | If `neuteringRequired`, the pet must be neutered (facility rule). |
-| BR-B-07 | If `vaccinationRequired`, the owner must confirm vaccinations are up to date (facility rule). |
-| BR-B-08 | If `vaccinationDocumentRequired`, a (simulated) vaccination document must be attached (facility rule). |
+| BR-B-06a | If the facility does not accept medication (`medicationPolicy: not-accepted`) and the pet profile has medical notes, the pet is flagged as ineligible so the owner contacts the facility first. |
+| BR-B-07 | If `vaccinationRequired`, the owner must confirm vaccinations are up to date, and the pet profile must not say otherwise (facility rule). |
+| BR-B-08 | If `vaccinationDocumentRequired`, a (simulated) vaccination document must be attached to the request or already saved on the pet profile (facility rule). |
 | BR-B-09 | If `behavioralAssessmentRequired` or `preBoardingMeetingRequired`, the owner must acknowledge it before submitting (facility rule). |
 | BR-B-10 | The facility must have at least one free space on **every** night of the stay (capacity minus `bookedSpaces`). |
 | BR-B-11 | The selected accommodation type and feeding option must be ones the facility offers. |
@@ -57,3 +58,12 @@ PawStay never applies one universal boarding policy.
 | BR-V-06 | PawStay does not book vet appointments or provide medical advice. |
 
 The same review rules (BR-V-02..04) apply to boarding facility reviews.
+
+## Traceability
+
+| Rules | Implemented in | Tested in |
+|---|---|---|
+| BR-B-01..15 | `src/features/boarding/logic.ts` | `src/features/boarding/logic.test.ts`, `src/tests/flows.test.tsx` (UF-01) |
+| BR-A-01..06 | `src/features/adoption/logic.ts` | `src/features/adoption/logic.test.ts`, `src/tests/flows.test.tsx` (UF-03) |
+| BR-V-01..05 | `src/features/veterinary/logic.ts`, `src/features/reviews/logic.ts` | `src/features/veterinary/logic.test.ts`, `src/features/reviews/logic.test.ts`, `src/tests/flows.test.tsx` (UF-04) |
+| BR-G-03..05 | `src/context/AppStore.tsx`, `src/features/account/AuthDialog.tsx` | ownership checks in the logic tests above |

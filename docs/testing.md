@@ -8,36 +8,64 @@ npm run test:watch  # watch mode
 npm run lint        # ESLint
 npm run typecheck   # TypeScript, no emit
 npm run build       # production build
-npm run check       # all of the above in order
+npm run check       # all of the above in order (same as CI)
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build on every push to `main` and on every
+pull request.
 
 ## Strategy
 
-- **Business logic** (filtering, date validation, reservation eligibility, listing rules, review
-  rules) is written as pure functions and unit-tested directly - this is where most tests live.
-- **Persistence** is tested against jsdom's LocalStorage.
-- **Interaction tests** use Testing Library to drive real UI flows (e.g. submitting a reservation
-  form) rather than snapshotting markup.
-- **Visual checks** are done by rendering pages in a headless browser at desktop and mobile widths.
+| Level | What | Where |
+|---|---|---|
+| Unit | Business rules as pure functions: filtering, dates, eligibility, validation, ownership, status transitions, ratings, opening hours | `src/**/logic.test.ts`, `src/utils/dates.test.ts` |
+| Persistence | Namespaced keys, round trip, corrupted data, demo reset, unavailable storage | `src/services/storage.test.ts` |
+| Integration (user flows) | Real routes and providers, driven with clicks and typing through Testing Library; results checked in the UI **and** in LocalStorage | `src/tests/flows.test.tsx` |
+| Visual | Pages rendered in headless Chrome at 1280px and 375px and screenshots inspected manually | manual, see log below |
+
+Test names cite business-rule IDs (e.g. `BR-B-04`), so a failing test points straight to the rule in
+[business-rules.md](./business-rules.md).
+
+jsdom does not implement `HTMLDialogElement.showModal()` or `matchMedia`, so `src/tests/setup.ts` provides minimal
+stand-ins. Focus trapping inside dialogs is therefore not covered by the automated tests.
+
+## Coverage by area
+
+| Area | Rules | File | Tests |
+|---|---|---|---|
+| Facility filtering & accepted species | BR-B-01, BR-B-10 | `features/boarding/logic.test.ts` | 7 |
+| Date validation | BR-B-02, BR-B-03 | `features/boarding/logic.test.ts`, `utils/dates.test.ts` | 2 + 4 |
+| Reservation eligibility & request | BR-B-04..15 | `features/boarding/logic.test.ts` | 10 |
+| Adoption listing create / edit / adopted | BR-A-01..06 | `features/adoption/logic.test.ts` | 11 |
+| Clinic filtering & opening hours | BR-V-01, BR-V-05 | `features/veterinary/logic.test.ts` | 8 |
+| Review create / edit / delete / rating | BR-V-02..04 | `features/reviews/logic.test.ts` | 6 |
+| Saved items, registration, pet validation | BR-G-03..05 | `features/account/logic.test.ts` | 3 |
+| LocalStorage persistence | - | `services/storage.test.ts` | 6 |
+| UF-01 request a stay (sign-in → errors → acknowledgements → "request sent", persisted as `requested`) | BR-B-07, BR-B-09, BR-B-12 | `tests/flows.test.tsx` | 1 |
+| UF-04 review a clinic (create → edit → delete with confirmation) | BR-V-02 | `tests/flows.test.tsx` | 1 |
+| UF-03 publish and adopt a listing (validation → publish → mark adopted → read-only) | BR-A-02, BR-A-04 | `tests/flows.test.tsx` | 1 |
 
 ## Test log
 
 Only results that were actually run are recorded here.
 
-| Date | Phase | Suites | Tests | Result | Notes |
+| Date | Phase | Files | Tests | Result | Notes |
 |---|---|---|---|---|---|
-| 2026-12-01 | 1 | 1 | 6 | Pass | `services/storage.test.ts`: key namespacing, round-trip, missing key, corrupted JSON, demo reset keeps foreign keys, unavailable store |
+| 2026-12-01 | 1 | 1 | 6 | Pass | Storage tests only |
+| 2026-12-02 | 2-6 | 8 | 60 | Pass | All logic and flow tests; lint, typecheck and build also passed |
 
-Lint, typecheck and production build also passed on 2026-12-01 (Phase 1).
+### Visual checks (2026-12-02)
 
-## Planned test coverage
+Headless Chrome screenshots of Home, Find a Stay, a facility profile, Adoption, a listing, Find a Vet, a clinic profile
+and the signed-out Account page, at 1280px wide and at 375px (rendered in a same-origin iframe, because headless Chrome
+on Windows will not shrink the window below ~500px).
 
-| Area | Rules | Phase |
-|---|---|---|
-| Facility filtering & accepted species | BR-B-01 | 3 |
-| Date validation | BR-B-02, BR-B-03 | 3 |
-| Reservation eligibility | BR-B-04..11, BR-B-15 | 3 |
-| Adoption listing create / edit / adopted | BR-A-02..06 | 4 |
-| Clinic filtering & open-now | BR-V-05 | 5 |
-| Review create / edit / delete | BR-V-02..04 | 5 |
-| LocalStorage persistence | - | 1 ✅ |
+Issues found and fixed during the checks:
+
+1. The yarn trail did not render at all, because the layer read its parent's ref before React had attached it. Fixed
+   by having the layer measure itself.
+2. The yarn ball and cat covered the hero search form. The animation layer now always sits behind the page content.
+3. The ball and cat showed faintly through the semi-transparent "three steps" cards. The cards are now opaque.
+
+Not verified: real-device testing, screen-reader testing, and browser-automation end-to-end tests. These are
+recommended next steps for the HCI evaluation.

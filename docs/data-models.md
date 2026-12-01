@@ -50,12 +50,27 @@ erDiagram
 
 ## Persistence keys (LocalStorage)
 
-All keys are prefixed `pawstay:v1:`. Seed data is **not** stored; only user-generated records and
-changes are, and they are merged with seed data at load time. The exact key list is completed as
-features are implemented.
+All keys are prefixed `pawstay:v1:`. Seed data (`src/data`) is **not** stored. Only records created in the browser
+are stored, and they are merged with the seed data when read (see `src/context/AppStore.tsx`).
 
-| Key | Contents |
-|---|---|
-| `session` | id of the signed-in demo user |
-| `users` | demo users created via registration |
-| *(more added per phase)* | |
+| Key | Contents | Type |
+|---|---|---|
+| `users` | Demo accounts created in this browser (no passwords) | `User[]` |
+| `session` | id of the signed-in demo user, or `null` | `string \| null` |
+| `pets` | Pet profiles of all local users | `Pet[]` |
+| `reservations` | Stay requests and their (simulated) status | `Reservation[]` |
+| `listings` | Adoption listings created by local users | `AdoptionListing[]` |
+| `inquiries` | Adoption inquiries sent by local users | `AdoptionInquiry[]` |
+| `reviews` | PawStay reviews written by local users | `Review[]` |
+| `saved` | Saved facilities, listings and clinics | `SavedItem[]` |
+
+**Reset:** `clearAllPawStayData()` removes every key starting with `pawstay:` (any version) and leaves other keys alone.
+
+## Seed data volume
+
+| Entity | Count | Notes |
+|---|---|---|
+| BoardingFacility | 8 | 2 accept dogs; policies deliberately differ |
+| VeterinaryClinic | 8 | 5 offer emergency care, 1 is 24/7, 1 is overnight |
+| AdoptionListing | 10 | 8 available, 1 pending, 1 adopted; 1 dog |
+| Review | 14 | 10 facility, 4 clinic (fictional community members) |

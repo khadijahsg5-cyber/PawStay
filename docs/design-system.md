@@ -74,8 +74,20 @@ Rules:
 - Moods: content, sleepy, curious, grumpy (half-lidded yellow eyes), playful (wink).
 - Idle motion (tail sway, blink, ear twitch) only when `animated`, disabled under reduced motion.
 
-Scenes (homepage yarn story, facility rooms, vet, empty / error / success states) reuse these
-characters and palette.
+Scenes in `src/components/illustrations/scenes.tsx` reuse these characters and the palette:
+
+| Scene | Used for |
+|---|---|
+| `SideCat` + `YarnBall` | Homepage scroll chase (legs swing only while scrolling) |
+| `SleepingCat` | Footer and the end of the homepage thread (breathing, drifting "z"s) |
+| `CatInBox` | Every empty state, with a different coat and mood per context |
+| `FacilityScene` | Facility headers and thumbnails, varied by `sceneKey` (condo, lounge, suite, yard, garden, playroom, home) |
+| `ClinicScene` | Clinic profile header (a pulsing "24" badge for 24-hour clinics) |
+| `DemoMap` | Illustrated, not-to-scale Jeddah map with clickable pins (labelled as a demo) |
+| Envelope + happy pet | Reservation confirmation |
+| Grumpy tuxedo cat | Error page ("someone knocked something over.") |
+| Curious black cat | 404 page ("this page wandered off.") |
+| Paw prints | Loading indicator and rating display |
 
 ## Motion
 

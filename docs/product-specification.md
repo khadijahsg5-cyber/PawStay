@@ -1,6 +1,6 @@
 # PawStay - Product Specification
 
-> Status: living document. The **Status** columns are updated as each phase is implemented.
+> Status: all requirements below are implemented in the prototype (December 2026).
 > PawStay is a frontend prototype. All businesses, people, reviews and ratings are fictional.
 
 ## 1. Vision
@@ -35,43 +35,43 @@ vet discovery suffer from the same fragmentation.
 
 | ID | Requirement | Status |
 |---|---|---|
-| BF-01.1 | Search & filter facilities by district, dates, species (cat default), price, availability, rating, accommodation, feeding, socialization, requirements | Planned - Phase 3 |
-| BF-01.2 | Compare facilities side by side | Planned - Phase 3 |
-| BF-01.3 | Facility profile with all policies, services and reviews | Planned - Phase 3 |
-| BF-01.4 | Reservation request flow: dates -> pet -> facility requirements -> acknowledgement -> submit | Planned - Phase 3 |
-| BF-01.5 | Simulated vaccination document upload when the facility requires it | Planned - Phase 3 |
-| BF-01.6 | Distinguish *request submitted* from *confirmed booking* | Planned - Phase 3 |
-| BF-01.7 | Pet profile create / edit | Planned - Phase 3 |
+| BF-01.1 | Search & filter facilities by district, dates, species (cat default), price, availability, rating, accommodation, feeding, socialization, requirements | Implemented |
+| BF-01.2 | Compare facilities side by side | Implemented |
+| BF-01.3 | Facility profile with all policies, services and reviews | Implemented |
+| BF-01.4 | Reservation request flow: dates -> pet -> facility requirements -> acknowledgement -> submit | Implemented |
+| BF-01.5 | Simulated vaccination document upload when the facility requires it | Implemented |
+| BF-01.6 | Distinguish *request submitted* from *confirmed booking* | Implemented |
+| BF-01.7 | Pet profile create / edit | Implemented |
 
 ### BF-02 - Community Adoption and Rehoming
 
 | ID | Requirement | Status |
 |---|---|---|
-| BF-02.1 | Browse, search and filter adoption listings | Planned - Phase 4 |
-| BF-02.2 | Pet listing details with illustrated avatar | Planned - Phase 4 |
-| BF-02.3 | Save favorite listings | Planned - Phase 4 |
-| BF-02.4 | Submit an adoption inquiry | Planned - Phase 4 |
-| BF-02.5 | Create, edit, remove own listings | Planned - Phase 4 |
-| BF-02.6 | Mark own listing as adopted | Planned - Phase 4 |
+| BF-02.1 | Browse, search and filter adoption listings | Implemented |
+| BF-02.2 | Pet listing details with illustrated avatar | Implemented |
+| BF-02.3 | Save favorite listings | Implemented |
+| BF-02.4 | Submit an adoption inquiry | Implemented |
+| BF-02.5 | Create, edit, remove own listings | Implemented |
+| BF-02.6 | Mark own listing as adopted | Implemented |
 
 ### BF-03 - Veterinary Clinic Discovery and Review Management
 
 | ID | Requirement | Status |
 |---|---|---|
-| BF-03.1 | Search & filter clinics by district, services, species, open now / hours, emergency, rating | Planned - Phase 5 |
-| BF-03.2 | Clinic profile with services, hours, emergency info and demonstration map | Planned - Phase 5 |
-| BF-03.3 | Clearly labelled **simulated** Google rating and reviews | Planned - Phase 5 |
-| BF-03.4 | Create, edit, delete own PawStay reviews | Planned - Phase 5 |
+| BF-03.1 | Search & filter clinics by district, services, species, open now / hours, emergency, rating | Implemented |
+| BF-03.2 | Clinic profile with services, hours, emergency info and demonstration map | Implemented |
+| BF-03.3 | Clearly labelled **simulated** Google rating and reviews | Implemented |
+| BF-03.4 | Create, edit, delete own PawStay reviews | Implemented |
 
 ### Supporting functions
 
 | ID | Requirement | Status |
 |---|---|---|
-| SF-01 | Simulated email registration / login and simulated Google sign-in | Planned - Phase 2 |
-| SF-02 | Profile management | Planned - Phase 6 |
-| SF-03 | Saved facilities, listings and clinics | Planned - Phase 6 |
-| SF-04 | Personal sections: reservations, listings, reviews, pets | Planned - Phase 6 |
-| SF-05 | Demo reset (clears all PawStay LocalStorage data) | Utility done - UI in Phase 2 |
+| SF-01 | Simulated email registration / login and simulated Google sign-in | Implemented |
+| SF-02 | Profile management | Implemented |
+| SF-03 | Saved facilities, listings and clinics | Implemented |
+| SF-04 | Personal sections: reservations, listings, reviews, pets | Implemented |
+| SF-05 | Demo reset (clears all PawStay LocalStorage data) | Implemented (footer) |
 
 ## 5. Out of scope
 
