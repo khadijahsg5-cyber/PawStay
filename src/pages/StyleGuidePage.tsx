@@ -32,7 +32,7 @@ const cast: Array<{ label: string; avatar: PetAvatar }> = [
 /** Living style guide: palette, type, controls, logo and illustration cast. */
 export function StyleGuidePage() {
   return (
-    <main className="mx-auto max-w-6xl space-y-16 px-6 py-12">
+    <div className="mx-auto max-w-6xl space-y-16 px-6 py-12">
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <Logo size={48} />
@@ -115,6 +115,6 @@ export function StyleGuidePage() {
           ))}
         </ul>
       </section>
-    </main>
+    </div>
   );
 }

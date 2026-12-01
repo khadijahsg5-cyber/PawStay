@@ -4,7 +4,7 @@ import { paths } from '@/app/paths';
 
 export function NotFoundPage() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center gap-5 px-6 text-center">
+    <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center gap-5 px-6 py-16 text-center">
       <PetIllustration
         avatar={{ species: 'cat', coat: 'midnight', pattern: 'solid', mood: 'curious' }}
         label="A curious black cat looking for the missing page"
@@ -18,6 +18,6 @@ export function NotFoundPage() {
       <Link to={paths.home} className="btn btn-primary">
         back home
       </Link>
-    </main>
+    </div>
   );
 }
