@@ -1,0 +1,58 @@
+/*
+ * Idle animations for illustrated characters.
+ * They only run on SVGs with the `.ill-animated` class and are switched off
+ * entirely by the prefers-reduced-motion rule in index.css.
+ */
+
+.ill-animated .ill-tail {
+  animation: ill-tail-sway 3.2s ease-in-out infinite;
+}
+
+.ill-animated .ill-eyes {
+  animation: ill-blink 5s ease-in-out infinite;
+}
+
+.ill-animated .ill-ear-l {
+  animation: ill-ear-twitch 7s ease-in-out infinite;
+}
+
+@keyframes ill-tail-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-9deg);
+  }
+}
+
+@keyframes ill-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes ill-ear-twitch {
+  0%,
+  88%,
+  94%,
+  100% {
+    transform: rotate(0deg);
+  }
+  91% {
+    transform: rotate(-10deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ill-animated .ill-tail,
+  .ill-animated .ill-eyes,
+  .ill-animated .ill-ear-l {
+    animation: none;
+  }
+}
