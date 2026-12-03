@@ -1,4 +1,5 @@
 import type { ISODate } from '@/types/models';
+import { getLanguage, INTL_LOCALE, type Language } from '@/i18n/core';
 
 /**
  * Date helpers that work on plain "YYYY-MM-DD" strings.
@@ -53,13 +54,21 @@ export function rangesOverlap(aStart: ISODate, aEnd: ISODate, bStart: ISODate, b
   return aStart < bEnd && bStart < aEnd;
 }
 
-export function formatDate(value: ISODate, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }): string {
+/**
+ * Human-readable date in the current language. Arabic keeps the Gregorian
+ * calendar and 0-9 digits (locale "ar-SA-u-ca-gregory-nu-latn").
+ */
+export function formatDate(
+  value: ISODate,
+  opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' },
+  lang: Language = getLanguage(),
+): string {
   if (!isValidISODate(value)) return value;
-  return new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: 'UTC' }).format(new Date(toUTC(value)));
+  return new Intl.DateTimeFormat(INTL_LOCALE[lang], { ...opts, timeZone: 'UTC' }).format(new Date(toUTC(value)));
 }
 
-export function formatDateTime(value: string): string {
+export function formatDateTime(value: string, lang: Language = getLanguage()): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+  return new Intl.DateTimeFormat(INTL_LOCALE[lang], { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
 }
