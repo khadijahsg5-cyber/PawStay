@@ -10,7 +10,7 @@ import type {
   Species,
 } from '@/types/models';
 import { eachNight, isValidISODate, nightsBetween, rangesOverlap } from '@/utils/dates';
-import { formatAge } from '@/utils/format';
+import { msg, type Message } from '@/i18n/messages';
 
 /* ==========================================================================
  * BF-01 Pet Boarding - pure business logic
@@ -142,8 +142,8 @@ export function countActiveFilters(filters: FacilityFilters): number {
 // ---------------------------------------------------------------------------
 
 export interface DateErrors {
-  checkIn?: string;
-  checkOut?: string;
+  checkIn?: Message;
+  checkOut?: Message;
 }
 
 /** BR-B-02 and BR-B-03. */
@@ -154,20 +154,18 @@ export function validateStayDates(
   limits?: { minimumNights: number; maximumNights: number },
 ): DateErrors {
   const errors: DateErrors = {};
-  if (!checkIn) errors.checkIn = 'Choose a check-in date.';
-  else if (!isValidISODate(checkIn)) errors.checkIn = 'Check-in date is not valid.';
-  else if (checkIn < today) errors.checkIn = 'Check-in cannot be in the past.';
+  if (!checkIn) errors.checkIn = msg('checkInRequired');
+  else if (!isValidISODate(checkIn)) errors.checkIn = msg('checkInInvalid');
+  else if (checkIn < today) errors.checkIn = msg('checkInPast');
 
-  if (!checkOut) errors.checkOut = 'Choose a check-out date.';
-  else if (!isValidISODate(checkOut)) errors.checkOut = 'Check-out date is not valid.';
+  if (!checkOut) errors.checkOut = msg('checkOutRequired');
+  else if (!isValidISODate(checkOut)) errors.checkOut = msg('checkOutInvalid');
 
   if (!errors.checkIn && !errors.checkOut) {
     const nights = nightsBetween(checkIn, checkOut);
-    if (nights <= 0) errors.checkOut = 'Check-out must be after check-in.';
-    else if (limits && nights < limits.minimumNights)
-      errors.checkOut = `This facility needs a stay of at least ${limits.minimumNights} nights.`;
-    else if (limits && nights > limits.maximumNights)
-      errors.checkOut = `This facility accepts stays of up to ${limits.maximumNights} nights.`;
+    if (nights <= 0) errors.checkOut = msg('checkOutBeforeCheckIn');
+    else if (limits && nights < limits.minimumNights) errors.checkOut = msg('minNights', { count: limits.minimumNights });
+    else if (limits && nights > limits.maximumNights) errors.checkOut = msg('maxNights', { count: limits.maximumNights });
   }
   return errors;
 }
@@ -178,7 +176,7 @@ export function validateStayDates(
 
 export interface EligibilityIssue {
   rule: string;
-  message: string;
+  message: Message;
 }
 
 /**
@@ -192,22 +190,19 @@ export function checkPetEligibility(
 ): EligibilityIssue[] {
   const issues: EligibilityIssue[] = [];
   if (!facility.acceptedSpecies.includes(pet.species)) {
-    issues.push({ rule: 'BR-B-04', message: `${facility.name} does not accept ${pet.species}s.` });
+    issues.push({ rule: 'BR-B-04', message: msg('speciesNotAccepted', { facility: facility.name, species: { term: `common.speciesPlural.${pet.species}` } }) });
   }
   if (pet.ageMonths < facility.policy.minimumAgeMonths) {
     issues.push({
       rule: 'BR-B-05',
-      message: `${pet.name} is ${formatAge(pet.ageMonths)} old; this facility accepts pets from ${formatAge(facility.policy.minimumAgeMonths)}.`,
+      message: msg('petTooYoung', { pet: pet.name, age: { age: pet.ageMonths }, minAge: { age: facility.policy.minimumAgeMonths } }),
     });
   }
   if (facility.policy.neuteringRequired && !pet.isNeutered) {
-    issues.push({ rule: 'BR-B-06', message: `${facility.name} only accepts neutered or spayed pets.` });
+    issues.push({ rule: 'BR-B-06', message: msg('neuteringRequired', { facility: facility.name }) });
   }
   if (facility.policy.medicationPolicy === 'not-accepted' && pet.medicalNotes?.trim()) {
-    issues.push({
-      rule: 'BR-B-06a',
-      message: `${pet.name} has medical notes, and ${facility.name} cannot give medication. Contact them first if your pet needs medicine.`,
-    });
+    issues.push({ rule: 'BR-B-06a', message: msg('medicationNotAccepted', { pet: pet.name, facility: facility.name }) });
   }
   if (stay) {
     const clash = stay.existing.find(
@@ -216,50 +211,33 @@ export function checkPetEligibility(
         (r.status === 'requested' || r.status === 'confirmed') &&
         rangesOverlap(r.checkIn, r.checkOut, stay.checkIn, stay.checkOut),
     );
-    if (clash) issues.push({ rule: 'BR-B-15', message: `${pet.name} already has a stay request that overlaps these dates.` });
+    if (clash) issues.push({ rule: 'BR-B-15', message: msg('overlappingStay', { pet: pet.name }) });
   }
   return issues;
 }
 
+export type RequirementKey = 'vaccinations' | 'health' | 'assessment' | 'meet-and-greet' | 'cancellation';
+
+/**
+ * A requirement the owner must acknowledge. Its title (and the description
+ * of fixed rules) are translated in the UI from `key`; `details` holds the
+ * facility's own wording from the seed data, which is not translated.
+ */
 export interface Requirement {
-  key: string;
-  title: string;
-  description: string;
+  key: RequirementKey;
   rule: string;
+  details?: string[];
 }
 
 /** Facility-specific requirements the owner must acknowledge (BR-B-07, BR-B-09). */
 export function requirementsFor(facility: BoardingFacility): Requirement[] {
   const p = facility.policy;
   const list: Requirement[] = [];
-  if (p.vaccinationRequired) {
-    list.push({
-      key: 'vaccinations',
-      title: 'Vaccinations up to date',
-      description: `Required vaccines: ${p.requiredVaccines.join(', ')}.`,
-      rule: 'BR-B-07',
-    });
-  }
-  if (p.healthRequirements.length) {
-    list.push({ key: 'health', title: 'Health requirements', description: p.healthRequirements.join(' · '), rule: 'BR-B-07' });
-  }
-  if (p.behavioralAssessmentRequired) {
-    list.push({
-      key: 'assessment',
-      title: 'Behavioral assessment',
-      description: 'The facility will assess your pet\'s temperament before or at check-in and may decline the stay.',
-      rule: 'BR-B-09',
-    });
-  }
-  if (p.preBoardingMeetingRequired) {
-    list.push({
-      key: 'meet-and-greet',
-      title: 'Meet-and-greet visit',
-      description: 'You will need to visit with your pet before the stay. The facility will contact you to arrange it.',
-      rule: 'BR-B-09',
-    });
-  }
-  list.push({ key: 'cancellation', title: 'Cancellation terms', description: p.cancellationNotes, rule: 'BR-B-14' });
+  if (p.vaccinationRequired) list.push({ key: 'vaccinations', rule: 'BR-B-07', details: p.requiredVaccines });
+  if (p.healthRequirements.length) list.push({ key: 'health', rule: 'BR-B-07', details: p.healthRequirements });
+  if (p.behavioralAssessmentRequired) list.push({ key: 'assessment', rule: 'BR-B-09' });
+  if (p.preBoardingMeetingRequired) list.push({ key: 'meet-and-greet', rule: 'BR-B-09' });
+  list.push({ key: 'cancellation', rule: 'BR-B-14', details: [p.cancellationNotes] });
   return list;
 }
 
@@ -278,7 +256,8 @@ export interface ReservationDraft {
   notes: string;
 }
 
-export type ReservationErrors = Partial<Record<keyof ReservationDraft | 'eligibility' | 'availability', string>>;
+/** One message per field; `eligibility` can hold several blockers at once. */
+export type ReservationErrors = Partial<Record<keyof ReservationDraft | 'availability', Message>> & { eligibility?: Message[] };
 
 export function validateReservation(params: {
   draft: ReservationDraft;
@@ -293,36 +272,39 @@ export function validateReservation(params: {
   const dateErrors = validateStayDates(draft.checkIn, draft.checkOut, today, facility.policy);
   Object.assign(errors, dateErrors);
 
-  if (!pet) errors.petId = 'Choose which pet is staying.';
-  if (!draft.accommodationType) errors.accommodationType = 'Choose an accommodation type.';
-  else if (!facility.accommodationTypes.includes(draft.accommodationType)) errors.accommodationType = 'This facility does not offer that accommodation.'; // BR-B-11
-  if (!draft.feedingPolicy) errors.feedingPolicy = 'Choose a feeding option.';
-  else if (!facility.feedingPolicies.includes(draft.feedingPolicy)) errors.feedingPolicy = 'This facility does not offer that feeding option.';
+  if (!pet) errors.petId = msg('petRequired');
+  if (!draft.accommodationType) errors.accommodationType = msg('accommodationRequired');
+  else if (!facility.accommodationTypes.includes(draft.accommodationType)) errors.accommodationType = msg('accommodationUnavailable'); // BR-B-11
+  if (!draft.feedingPolicy) errors.feedingPolicy = msg('feedingRequired');
+  else if (!facility.feedingPolicies.includes(draft.feedingPolicy)) errors.feedingPolicy = msg('feedingUnavailable');
 
+  const eligibility: Message[] = [];
   if (pet) {
     const stay = !dateErrors.checkIn && !dateErrors.checkOut ? { checkIn: draft.checkIn, checkOut: draft.checkOut, existing } : undefined;
-    const issues = checkPetEligibility(facility, pet, stay);
-    if (issues.length) errors.eligibility = issues.map((i) => i.message).join(' ');
+    eligibility.push(...checkPetEligibility(facility, pet, stay).map((i) => i.message));
   }
 
   if (!dateErrors.checkIn && !dateErrors.checkOut && freeSpacesForStay(facility, draft.checkIn, draft.checkOut) < 1) {
-    errors.availability = 'The facility is fully booked on at least one of these nights. Try different dates.'; // BR-B-10
+    errors.availability = msg('fullyBooked'); // BR-B-10
   }
 
   const missing = requirementsFor(facility).filter((r) => !draft.acknowledged.includes(r.key));
-  if (missing.length) errors.acknowledged = `Please confirm: ${missing.map((m) => m.title.toLowerCase()).join(', ')}.`;
+  if (missing.length) {
+    errors.acknowledged = msg('acknowledgeMissing', { items: { list: missing.map((m) => ({ term: `reserve.requirement.${m.key}.title` as const })) } });
+  }
 
   if (facility.policy.vaccinationRequired && pet && !pet.vaccinationsUpToDate) {
     // BR-B-07: the pet profile contradicts the facility requirement.
-    const msg = `${pet.name}'s profile says vaccinations are not up to date, and ${facility.name} requires them.`;
-    errors.eligibility = errors.eligibility ? `${errors.eligibility} ${msg}` : msg;
+    eligibility.push(msg('vaccinationsOutOfDate', { pet: pet.name, facility: facility.name }));
   }
+  if (eligibility.length) errors.eligibility = eligibility;
 
   if (facility.policy.vaccinationDocumentRequired && !draft.vaccinationDocument && !pet?.vaccinationDocument) {
-    errors.vaccinationDocument = 'This facility needs a copy of the vaccination record.'; // BR-B-08
+    errors.vaccinationDocument = msg('vaccinationDocumentRequired'); // BR-B-08
   }
   return errors;
 }
+
 
 /** BR-B-13 */
 export function estimateTotal(facility: BoardingFacility, species: Species, checkIn: string, checkOut: string): number {
@@ -362,10 +344,3 @@ export function buildReservation(params: {
 export function canCancel(reservation: Reservation): boolean {
   return reservation.status === 'requested' || reservation.status === 'confirmed';
 }
-
-export const RESERVATION_STATUS_LABEL: Record<Reservation['status'], string> = {
-  requested: 'Request sent · awaiting facility',
-  confirmed: 'Confirmed by facility',
-  declined: 'Declined by facility',
-  cancelled: 'Cancelled',
-};

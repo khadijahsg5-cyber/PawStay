@@ -1,4 +1,5 @@
 import type { AdoptionInquiry, AdoptionListing, ListingStatus, Species } from '@/types/models';
+import { msg, type Message } from '@/i18n/messages';
 
 /* ==========================================================================
  * BF-02 Community Adoption and Rehoming - pure business logic
@@ -10,30 +11,30 @@ export type ListingInput = Omit<
   'id' | 'listerId' | 'listerName' | 'listerType' | 'status' | 'createdAt' | 'updatedAt'
 >;
 
-export type ListingErrors = Partial<Record<keyof ListingInput, string>>;
+export type ListingErrors = Partial<Record<keyof ListingInput, Message>>;
 
 /** BR-A-01, BR-A-02 */
 export function validateListing(input: ListingInput): ListingErrors {
   const e: ListingErrors = {};
-  if (!input.petName.trim()) e.petName = "Add the pet's name.";
-  else if (input.petName.trim().length > 40) e.petName = 'Keep the name under 40 characters.';
-  if (input.species !== 'cat' && input.species !== 'dog') e.species = 'Choose cat or dog.';
-  if (!Number.isFinite(input.ageMonths) || input.ageMonths < 1 || input.ageMonths > 300) e.ageMonths = 'Enter an age between 1 month and 25 years.';
-  if (input.gender !== 'male' && input.gender !== 'female') e.gender = 'Choose a gender.';
-  if (!input.district) e.district = 'Choose a district.';
-  if (input.healthStatus.trim().length < 3) e.healthStatus = 'Briefly describe the pet\'s health.';
-  if (!input.vaccinationStatus) e.vaccinationStatus = 'Choose a vaccination status.';
-  if (input.reasonForRehoming.trim().length < 10) e.reasonForRehoming = 'Tell adopters why the pet needs a new home (10+ characters).';
-  if (input.contactPreferences.length === 0) e.contactPreferences = 'Choose at least one way to be contacted.';
+  if (!input.petName.trim()) e.petName = msg('listingNameRequired');
+  else if (input.petName.trim().length > 40) e.petName = msg('listingNameTooLong');
+  if (input.species !== 'cat' && input.species !== 'dog') e.species = msg('speciesRequired');
+  if (!Number.isFinite(input.ageMonths) || input.ageMonths < 1 || input.ageMonths > 300) e.ageMonths = msg('ageRange');
+  if (input.gender !== 'male' && input.gender !== 'female') e.gender = msg('genderRequired');
+  if (!input.district) e.district = msg('districtRequired');
+  if (input.healthStatus.trim().length < 3) e.healthStatus = msg('healthRequired');
+  if (!input.vaccinationStatus) e.vaccinationStatus = msg('vaccinationStatusRequired');
+  if (input.reasonForRehoming.trim().length < 10) e.reasonForRehoming = msg('reasonTooShort');
+  if (input.contactPreferences.length === 0) e.contactPreferences = msg('contactRequired');
   // BR-A-01: adoption is free - block anything that looks like a sale price.
   const priceLike = /\b(\d+\s?(sar|sr|riyals?)|price|for sale)\b/i;
   if ([input.story, input.reasonForRehoming, ...input.adoptionConditions].some((t) => priceLike.test(t))) {
-    e.story = 'PawStay adoptions are free. Please remove prices or sale wording.';
+    e.story = msg('noSalePrices');
   }
   return e;
 }
 
-type ListingResult = { ok: true; listings: AdoptionListing[]; listing: AdoptionListing } | { ok: false; error: string };
+type ListingResult = { ok: true; listings: AdoptionListing[]; listing: AdoptionListing } | { ok: false; error: Message };
 
 export function createListing(
   listings: AdoptionListing[],
@@ -56,9 +57,9 @@ export function createListing(
 
 export function updateListing(listings: AdoptionListing[], listingId: string, userId: string, input: ListingInput, now: string): ListingResult {
   const existing = listings.find((l) => l.id === listingId);
-  if (!existing) return { ok: false, error: 'Listing not found.' };
-  if (existing.listerId !== userId) return { ok: false, error: 'You can only edit your own listings.' }; // BR-A-03
-  if (existing.status === 'adopted') return { ok: false, error: 'Adopted listings are read-only.' }; // BR-A-04
+  if (!existing) return { ok: false, error: msg('listingNotFound') };
+  if (existing.listerId !== userId) return { ok: false, error: msg('editOwnListingsOnly') }; // BR-A-03
+  if (existing.status === 'adopted') return { ok: false, error: msg('adoptedReadOnly') }; // BR-A-04
   const errors = validateListing(input);
   if (Object.keys(errors).length) return { ok: false, error: Object.values(errors)[0]! };
   const listing = { ...existing, ...normalise(input), updatedAt: now };
@@ -78,17 +79,17 @@ export function canTransition(from: ListingStatus, to: ListingStatus): boolean {
 
 export function setListingStatus(listings: AdoptionListing[], listingId: string, userId: string, status: ListingStatus, now: string): ListingResult {
   const existing = listings.find((l) => l.id === listingId);
-  if (!existing) return { ok: false, error: 'Listing not found.' };
-  if (existing.listerId !== userId) return { ok: false, error: 'Only the lister can change the status.' };
-  if (!canTransition(existing.status, status)) return { ok: false, error: `A listing cannot move from ${existing.status} to ${status}.` };
+  if (!existing) return { ok: false, error: msg('listingNotFound') };
+  if (existing.listerId !== userId) return { ok: false, error: msg('listerOnlyStatus') };
+  if (!canTransition(existing.status, status)) return { ok: false, error: msg('statusTransition', { from: { term: `common.listingStatus.${existing.status}` }, to: { term: `common.listingStatus.${status}` } }) };
   const listing = { ...existing, status, updatedAt: now };
   return { ok: true, listings: listings.map((l) => (l.id === listingId ? listing : l)), listing };
 }
 
-export function removeListing(listings: AdoptionListing[], listingId: string, userId: string): { ok: true; listings: AdoptionListing[] } | { ok: false; error: string } {
+export function removeListing(listings: AdoptionListing[], listingId: string, userId: string): { ok: true; listings: AdoptionListing[] } | { ok: false; error: Message } {
   const existing = listings.find((l) => l.id === listingId);
-  if (!existing) return { ok: false, error: 'Listing not found.' };
-  if (existing.listerId !== userId) return { ok: false, error: 'You can only remove your own listings.' };
+  if (!existing) return { ok: false, error: msg('listingNotFound') };
+  if (existing.listerId !== userId) return { ok: false, error: msg('removeOwnListingsOnly') };
   return { ok: true, listings: listings.filter((l) => l.id !== listingId) };
 }
 
@@ -176,12 +177,12 @@ function statusOrder(s: ListingStatus): number {
 // ---------------------------------------------------------------------------
 
 /** BR-A-04, BR-A-05 */
-export function inquiryBlocker(listing: AdoptionListing, userId: string | null, inquiries: AdoptionInquiry[]): string | null {
-  if (listing.status === 'adopted') return `${listing.petName} has already been adopted.`;
+export function inquiryBlocker(listing: AdoptionListing, userId: string | null, inquiries: AdoptionInquiry[]): Message | null {
+  if (listing.status === 'adopted') return msg('alreadyAdopted', { pet: listing.petName });
   if (!userId) return null; // Sign-in is requested when they try.
-  if (listing.listerId === userId) return 'This is your own listing.';
+  if (listing.listerId === userId) return msg('ownListing');
   if (inquiries.some((i) => i.listingId === listing.id && i.userId === userId && i.status === 'sent')) {
-    return `You've already sent an inquiry about ${listing.petName}.`;
+    return msg('inquiryAlreadySent', { pet: listing.petName });
   }
   return null;
 }
@@ -193,11 +194,11 @@ export interface InquiryInput {
   preferredContact: AdoptionInquiry['preferredContact'] | '';
 }
 
-export function validateInquiry(input: InquiryInput): Partial<Record<keyof InquiryInput, string>> {
-  const e: Partial<Record<keyof InquiryInput, string>> = {};
-  if (input.message.trim().length < 20) e.message = 'Introduce yourself in at least 20 characters.';
-  if (input.message.length > 1000) e.message = 'Keep your message under 1000 characters.';
-  if (!input.homeType) e.homeType = 'Tell the lister about your home.';
-  if (!input.preferredContact) e.preferredContact = 'Choose how you would like to be contacted.';
+export function validateInquiry(input: InquiryInput): Partial<Record<keyof InquiryInput, Message>> {
+  const e: Partial<Record<keyof InquiryInput, Message>> = {};
+  if (input.message.trim().length < 20) e.message = msg('inquiryTooShort');
+  if (input.message.length > 1000) e.message = msg('inquiryTooLong');
+  if (!input.homeType) e.homeType = msg('homeTypeRequired');
+  if (!input.preferredContact) e.preferredContact = msg('contactMethodRequired');
   return e;
 }

@@ -22,7 +22,7 @@ describe('BF-02 listing validation', () => {
   });
 
   it('BR-A-01: rejects sale prices', () => {
-    expect(validateListing(makeListingInput({ story: 'For sale, 500 SAR' })).story).toMatch(/free/);
+    expect(validateListing(makeListingInput({ story: 'For sale, 500 SAR' })).story?.code).toBe('noSalePrices');
     expect(validateListing(makeListingInput())).toEqual({});
   });
 });
@@ -90,10 +90,10 @@ describe('BF-02 browsing and inquiries', () => {
 
   it('BR-A-05: blocks own-listing, duplicate and adopted inquiries', () => {
     const l = makeListing();
-    expect(inquiryBlocker(l, 'usr-owner', [])).toMatch(/your own/);
+    expect(inquiryBlocker(l, 'usr-owner', [])?.code).toBe('ownListing');
     const sent = [{ id: 'i', listingId: l.id, userId: 'u2', status: 'sent' } as never];
-    expect(inquiryBlocker(l, 'u2', sent)).toMatch(/already sent/);
-    expect(inquiryBlocker(makeListing({ status: 'adopted' }), 'u2', [])).toMatch(/adopted/);
+    expect(inquiryBlocker(l, 'u2', sent)?.code).toBe('inquiryAlreadySent');
+    expect(inquiryBlocker(makeListing({ status: 'adopted' }), 'u2', [])?.code).toBe('alreadyAdopted');
     expect(inquiryBlocker(l, 'u3', sent)).toBeNull();
   });
 

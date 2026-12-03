@@ -80,16 +80,16 @@ describe('BF-01 facility filtering', () => {
 
 describe('BF-01 date validation', () => {
   it('BR-B-02: requires both dates, not in the past, check-out after check-in', () => {
-    expect(validateStayDates('', '', TODAY)).toEqual({ checkIn: 'Choose a check-in date.', checkOut: 'Choose a check-out date.' });
-    expect(validateStayDates('2026-11-30', '2026-12-03', TODAY).checkIn).toMatch(/past/);
-    expect(validateStayDates('2026-12-05', '2026-12-05', TODAY).checkOut).toMatch(/after check-in/);
+    expect(validateStayDates('', '', TODAY)).toEqual({ checkIn: { code: 'checkInRequired' }, checkOut: { code: 'checkOutRequired' } });
+    expect(validateStayDates('2026-11-30', '2026-12-03', TODAY).checkIn?.code).toBe('checkInPast');
+    expect(validateStayDates('2026-12-05', '2026-12-05', TODAY).checkOut?.code).toBe('checkOutBeforeCheckIn');
     expect(validateStayDates('2026-12-05', '2026-12-08', TODAY)).toEqual({});
   });
 
   it('BR-B-03: enforces facility minimum and maximum nights', () => {
     const limits = { minimumNights: 2, maximumNights: 14 };
-    expect(validateStayDates('2026-12-05', '2026-12-06', TODAY, limits).checkOut).toMatch(/at least 2/);
-    expect(validateStayDates('2026-12-05', '2026-12-25', TODAY, limits).checkOut).toMatch(/up to 14/);
+    expect(validateStayDates('2026-12-05', '2026-12-06', TODAY, limits).checkOut).toEqual({ code: 'minNights', values: { count: 2 } });
+    expect(validateStayDates('2026-12-05', '2026-12-25', TODAY, limits).checkOut).toEqual({ code: 'maxNights', values: { count: 14 } });
     expect(validateStayDates('2026-12-05', '2026-12-07', TODAY, limits)).toEqual({});
   });
 });
@@ -148,7 +148,7 @@ describe('BF-01 reservation request', () => {
 
   it('BR-B-08 / BR-B-09: requires acknowledgements and the vaccination document', () => {
     const errors = validateReservation({ draft: { ...fullDraft(), acknowledged: [], vaccinationDocument: undefined }, facility, pet, existing: [], today: TODAY });
-    expect(errors.acknowledged).toMatch(/meet-and-greet/);
+    expect(JSON.stringify(errors.acknowledged)).toContain('reserve.requirement.meet-and-greet.title');
     expect(errors.vaccinationDocument).toBeDefined();
   });
 
@@ -160,7 +160,7 @@ describe('BF-01 reservation request', () => {
 
   it('BR-B-07: flags a pet whose profile says vaccinations are not up to date', () => {
     const errors = validateReservation({ draft: fullDraft(), facility, pet: makePet({ vaccinationsUpToDate: false }), existing: [], today: TODAY });
-    expect(errors.eligibility).toMatch(/vaccinations are not up to date/);
+    expect(errors.eligibility?.map((m) => m.code)).toContain('vaccinationsOutOfDate');
   });
 
   it('BR-B-10 / BR-B-11: rejects full nights and options the facility does not offer', () => {

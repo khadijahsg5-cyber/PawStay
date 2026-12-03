@@ -1,4 +1,5 @@
 import type { Pet, SavedItem, SavedItemType, User } from '@/types/models';
+import { msg, type Message } from '@/i18n/messages';
 
 /* Supporting functions: users, pets, saved items. Pure functions. */
 
@@ -9,12 +10,12 @@ export interface RegisterInput {
   email: string;
 }
 
-export function validateRegistration(input: RegisterInput, existing: User[]): Partial<Record<keyof RegisterInput, string>> {
-  const e: Partial<Record<keyof RegisterInput, string>> = {};
-  if (input.fullName.trim().length < 2) e.fullName = 'Tell us your name.';
-  if (!EMAIL.test(input.email.trim())) e.email = 'Enter a valid email address.';
+export function validateRegistration(input: RegisterInput, existing: User[]): Partial<Record<keyof RegisterInput, Message>> {
+  const e: Partial<Record<keyof RegisterInput, Message>> = {};
+  if (input.fullName.trim().length < 2) e.fullName = msg('nameRequired');
+  if (!EMAIL.test(input.email.trim())) e.email = msg('emailInvalid');
   else if (existing.some((u) => u.email.toLowerCase() === input.email.trim().toLowerCase()))
-    e.email = 'An account with this email already exists. Sign in instead.';
+    e.email = msg('emailTaken');
   return e;
 }
 
@@ -24,12 +25,12 @@ export function isValidEmail(email: string): boolean {
 
 export type PetInput = Omit<Pet, 'id' | 'ownerId'>;
 
-export function validatePet(input: PetInput): Partial<Record<keyof PetInput, string>> {
-  const e: Partial<Record<keyof PetInput, string>> = {};
-  if (!input.name.trim()) e.name = "Add your pet's name.";
-  if (input.species !== 'cat' && input.species !== 'dog') e.species = 'Choose cat or dog.';
-  if (!Number.isFinite(input.ageMonths) || input.ageMonths < 1 || input.ageMonths > 300) e.ageMonths = 'Enter an age between 1 month and 25 years.';
-  if (input.weightKg !== undefined && (input.weightKg <= 0 || input.weightKg > 90)) e.weightKg = 'Enter a realistic weight in kg.';
+export function validatePet(input: PetInput): Partial<Record<keyof PetInput, Message>> {
+  const e: Partial<Record<keyof PetInput, Message>> = {};
+  if (!input.name.trim()) e.name = msg('petNameRequired');
+  if (input.species !== 'cat' && input.species !== 'dog') e.species = msg('speciesRequired');
+  if (!Number.isFinite(input.ageMonths) || input.ageMonths < 1 || input.ageMonths > 300) e.ageMonths = msg('ageRange');
+  if (input.weightKg !== undefined && (input.weightKg <= 0 || input.weightKg > 90)) e.weightKg = msg('weightRange');
   return e;
 }
 

@@ -18,8 +18,8 @@ describe('supporting functions', () => {
 
   it('validates registration and rejects duplicate emails', () => {
     const existing = [{ email: 'sara@example.com' } as User];
-    expect(validateRegistration({ fullName: 'S', email: 'bad' }, existing)).toEqual({ fullName: 'Tell us your name.', email: 'Enter a valid email address.' });
-    expect(validateRegistration({ fullName: 'Sara', email: 'SARA@example.com' }, existing).email).toMatch(/already exists/);
+    expect(validateRegistration({ fullName: 'S', email: 'bad' }, existing)).toEqual({ fullName: { code: 'nameRequired' }, email: { code: 'emailInvalid' } });
+    expect(validateRegistration({ fullName: 'Sara', email: 'SARA@example.com' }, existing).email?.code).toBe('emailTaken');
     expect(validateRegistration({ fullName: 'Noura', email: 'noura@example.com' }, existing)).toEqual({});
   });
 

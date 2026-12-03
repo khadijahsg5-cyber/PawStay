@@ -8,7 +8,7 @@ const base = { now: NOW, userId: 'u1', authorName: 'Sara', targetType: 'clinic' 
 
 function seeded(): Review[] {
   const res = createReview([], { ...base, id: 'r1', input: good });
-  if (!res.ok) throw new Error(res.error);
+  if (!res.ok) throw new Error(res.error.code);
   return res.reviews;
 }
 

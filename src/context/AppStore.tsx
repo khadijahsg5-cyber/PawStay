@@ -1,13 +1,15 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import type { AdoptionInquiry, AdoptionListing, ListingStatus, Pet, Reservation, Review, ReviewTargetType, SavedItem, SavedItemType, User } from '@/types/models';
 import { usePersistentState } from '@/hooks/usePersistentState';
-import { clearAllPawStayData } from '@/services/storage';
+import { clearAllPawStayData, writeJSON } from '@/services/storage';
+import { getLanguage, LANGUAGE_STORAGE_NAME } from '@/i18n/core';
 import { createId, nowISO } from '@/services/id';
 import { LISTINGS } from '@/data/listings';
 import { SEED_REVIEWS } from '@/data/reviews';
 import * as reviewLogic from '@/features/reviews/logic';
 import * as adoptionLogic from '@/features/adoption/logic';
 import { canCancel } from '@/features/boarding/logic';
+import { msg, type Message } from '@/i18n/messages';
 import { toggleSaved as toggleSavedLogic, type PetInput, type RegisterInput } from '@/features/account/logic';
 
 /**
@@ -21,7 +23,7 @@ import { toggleSaved as toggleSavedLogic, type PetInput, type RegisterInput } fr
  *   them to React state and LocalStorage.
  */
 
-type Result = { ok: true } | { ok: false; error: string };
+type Result = { ok: true } | { ok: false; error: Message };
 
 const SEED_LISTING_IDS = new Set(LISTINGS.map((l) => l.id));
 const SEED_REVIEW_IDS = new Set(SEED_REVIEWS.map((r) => r.id));
@@ -55,7 +57,7 @@ interface AppStore {
   cancelReservation(reservationId: string): Result;
   simulateFacilityResponse(reservationId: string, status: 'confirmed' | 'declined'): void;
 
-  createListing(input: adoptionLogic.ListingInput): { ok: true; listing: AdoptionListing } | { ok: false; error: string };
+  createListing(input: adoptionLogic.ListingInput): { ok: true; listing: AdoptionListing } | { ok: false; error: Message };
   updateListing(listingId: string, input: adoptionLogic.ListingInput): Result;
   setListingStatus(listingId: string, status: ListingStatus): Result;
   removeListing(listingId: string): Result;
@@ -74,7 +76,7 @@ interface AppStore {
 
 const StoreContext = createContext<AppStore | null>(null);
 
-const notSignedIn = { ok: false as const, error: 'Please sign in first.' };
+const notSignedIn = { ok: false as const, error: msg('signInFirst') };
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [users, setUsers] = usePersistentState<User[]>('users', []);
@@ -110,7 +112,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     (input: RegisterInput): Result => {
       const email = input.email.trim();
-      if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) return { ok: false, error: 'An account with this email already exists.' };
+      if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) return { ok: false, error: msg('accountExists') };
       upsertUser(email, () => ({ id: createId('usr'), fullName: input.fullName.trim(), email, authProvider: 'email', createdAt: nowISO() }));
       return { ok: true };
     },
@@ -120,7 +122,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     (email: string): Result => {
       const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-      if (!found) return { ok: false, error: 'No PawStay demo account uses this email. Create one, or use the demo account.' };
+      if (!found) return { ok: false, error: msg('noAccount') };
       setSessionUserId(found.id);
       return { ok: true };
     },
@@ -195,7 +197,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const deletePet = useCallback(
     (petId: string): Result => {
       const active = reservations.some((r) => r.petId === petId && (r.status === 'requested' || r.status === 'confirmed'));
-      if (active) return { ok: false, error: 'This pet has an active stay request. Cancel it first.' };
+      if (active) return { ok: false, error: msg('petHasActiveStay') };
       setPets((all) => all.filter((p) => p.id !== petId));
       return { ok: true };
     },
@@ -209,8 +211,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const cancelReservation = useCallback(
     (id: string): Result => {
       const r = reservations.find((x) => x.id === id);
-      if (!r || r.userId !== user?.id) return { ok: false, error: 'Reservation not found.' };
-      if (!canCancel(r)) return { ok: false, error: 'This request can no longer be cancelled.' };
+      if (!r || r.userId !== user?.id) return { ok: false, error: msg('reservationNotFound') };
+      if (!canCancel(r)) return { ok: false, error: msg('cannotCancel') };
       setReservations((all) => all.map((x) => (x.id === id ? { ...x, status: 'cancelled', updatedAt: nowISO() } : x)));
       return { ok: true };
     },
@@ -279,7 +281,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     (listingId: string, input: adoptionLogic.InquiryInput): Result => {
       if (!user) return notSignedIn;
       const listing = listings.find((l) => l.id === listingId);
-      if (!listing) return { ok: false, error: 'Listing not found.' };
+      if (!listing) return { ok: false, error: msg('listingNotFound') };
       const blocker = adoptionLogic.inquiryBlocker(listing, user.id, inquiries);
       if (blocker) return { ok: false, error: blocker };
       const errors = adoptionLogic.validateInquiry(input);
@@ -366,7 +368,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const resetDemo = useCallback(() => {
+    // Remove all demo data but keep the visitor's language choice.
+    const lang = getLanguage();
     clearAllPawStayData();
+    writeJSON(LANGUAGE_STORAGE_NAME, lang);
     window.location.assign('/');
   }, []);
 

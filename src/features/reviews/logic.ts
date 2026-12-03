@@ -1,9 +1,10 @@
 import type { Review, ReviewTargetType } from '@/types/models';
+import { msg, type Message } from '@/i18n/messages';
 
 /**
  * Review rules shared by facilities and clinics (BR-V-02..04, BR-G-04).
  * Functions are pure: they take the current list and return a new list,
- * or an error message. The store decides when to persist.
+ * or an error message code. The store decides when to persist.
  */
 
 export interface ReviewInput {
@@ -12,17 +13,17 @@ export interface ReviewInput {
   body: string;
 }
 
-export type ReviewErrors = Partial<Record<keyof ReviewInput, string>>;
+export type ReviewErrors = Partial<Record<keyof ReviewInput, Message>>;
 
 export function validateReview(input: ReviewInput): ReviewErrors {
   const errors: ReviewErrors = {};
   if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) {
-    errors.rating = 'Choose a rating from 1 to 5 paws.';
+    errors.rating = msg('ratingRequired');
   }
   const title = input.title.trim();
-  if (title.length < 3 || title.length > 80) errors.title = 'Title should be 3 to 80 characters.';
+  if (title.length < 3 || title.length > 80) errors.title = msg('reviewTitleLength');
   const body = input.body.trim();
-  if (body.length < 10 || body.length > 1000) errors.body = 'Review should be 10 to 1000 characters.';
+  if (body.length < 10 || body.length > 1000) errors.body = msg('reviewBodyLength');
   return errors;
 }
 
@@ -34,7 +35,7 @@ export function findUserReview(reviews: Review[], userId: string, targetType: Re
   return reviews.find((r) => r.userId === userId && r.targetType === targetType && r.targetId === targetId);
 }
 
-type Result = { ok: true; reviews: Review[]; review: Review } | { ok: false; error: string };
+type Result = { ok: true; reviews: Review[]; review: Review } | { ok: false; error: Message };
 
 export function createReview(
   reviews: Review[],
@@ -44,7 +45,7 @@ export function createReview(
   if (hasErrors(errors)) return { ok: false, error: Object.values(errors)[0]! };
   // BR-V-02: one review per user per place.
   if (findUserReview(reviews, params.userId, params.targetType, params.targetId)) {
-    return { ok: false, error: 'You have already reviewed this place. Edit your existing review instead.' };
+    return { ok: false, error: msg('alreadyReviewed') };
   }
   const review: Review = {
     id: params.id,
@@ -63,8 +64,8 @@ export function createReview(
 
 export function updateReview(reviews: Review[], reviewId: string, userId: string, input: ReviewInput, now: string): Result {
   const existing = reviews.find((r) => r.id === reviewId);
-  if (!existing) return { ok: false, error: 'Review not found.' };
-  if (existing.userId !== userId) return { ok: false, error: 'You can only edit your own reviews.' }; // BR-G-04
+  if (!existing) return { ok: false, error: msg('reviewNotFound') };
+  if (existing.userId !== userId) return { ok: false, error: msg('editOwnReviewsOnly') }; // BR-G-04
   const errors = validateReview(input);
   if (hasErrors(errors)) return { ok: false, error: Object.values(errors)[0]! };
   const review: Review = {
@@ -77,10 +78,10 @@ export function updateReview(reviews: Review[], reviewId: string, userId: string
   return { ok: true, reviews: reviews.map((r) => (r.id === reviewId ? review : r)), review };
 }
 
-export function deleteReview(reviews: Review[], reviewId: string, userId: string): { ok: true; reviews: Review[] } | { ok: false; error: string } {
+export function deleteReview(reviews: Review[], reviewId: string, userId: string): { ok: true; reviews: Review[] } | { ok: false; error: Message } {
   const existing = reviews.find((r) => r.id === reviewId);
-  if (!existing) return { ok: false, error: 'Review not found.' };
-  if (existing.userId !== userId) return { ok: false, error: 'You can only delete your own reviews.' };
+  if (!existing) return { ok: false, error: msg('reviewNotFound') };
+  if (existing.userId !== userId) return { ok: false, error: msg('deleteOwnReviewsOnly') };
   return { ok: true, reviews: reviews.filter((r) => r.id !== reviewId) };
 }
 
