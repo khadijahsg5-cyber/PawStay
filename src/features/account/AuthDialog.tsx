@@ -5,6 +5,7 @@ import { PetIllustration } from '@/components/illustrations/PetIllustration';
 import { useApp } from '@/context/AppStore';
 import { useToast } from '@/context/ToastContext';
 import { isValidEmail, validateRegistration } from './logic';
+import { msg, useI18n, type Message } from '@/i18n';
 
 /**
  * Simulated authentication (SF-01).
@@ -26,6 +27,7 @@ const AuthContext = createContext<AuthUI | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { user } = useApp();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>('signin');
   const [reason, setReason] = useState<string | undefined>();
@@ -64,8 +66,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           pending.current = undefined;
           setOpen(false);
         }}
-        title={mode === 'signin' ? 'hi human.' : 'nice to meet you.'}
-        description={reason ?? (mode === 'signin' ? 'Sign in to save places, request stays and post listings.' : 'Create a free demo account.')}
+        title={mode === 'signin' ? t('account.auth.signInTitle') : t('account.auth.registerTitle')}
+        description={reason ?? (mode === 'signin' ? t('account.auth.signInDesc') : t('account.auth.registerDesc'))}
         size="sm"
         art={
           <PetIllustration
@@ -84,31 +86,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 function AuthForm({ mode, setMode, onSuccess }: { mode: Mode; setMode: (m: Mode) => void; onSuccess: () => void }) {
   const { register, signIn, signInDemo, signInWithGoogleDemo, users } = useApp();
   const toast = useToast();
+  const { t, tm } = useI18n();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<{ fullName?: string; email?: string; password?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{ fullName?: Message; email?: Message; password?: Message; form?: Message }>({});
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (mode === 'register') {
       const errs: typeof errors = validateRegistration({ fullName, email }, users);
-      if (password.length < 6) errs.password = 'Use at least 6 characters (it is not stored).';
+      if (password.length < 6) errs.password = msg('passwordTooShort');
       setErrors(errs);
       if (Object.keys(errs).length) return;
       const res = register({ fullName, email });
       if (!res.ok) return setErrors({ form: res.error });
-      toast(`Welcome to PawStay, ${fullName.trim().split(' ')[0]}!`);
+      toast(t('account.auth.toastWelcome', { name: fullName.trim().split(' ')[0]! }));
       onSuccess();
     } else {
       const errs: typeof errors = {};
-      if (!isValidEmail(email)) errs.email = 'Enter a valid email address.';
-      if (!password) errs.password = 'Enter any password (prototype - not checked or stored).';
+      if (!isValidEmail(email)) errs.email = msg('emailInvalid');
+      if (!password) errs.password = msg('passwordRequired');
       setErrors(errs);
       if (Object.keys(errs).length) return;
       const res = signIn(email);
       if (!res.ok) return setErrors({ form: res.error });
-      toast('Signed in. Welcome back!');
+      toast(t('account.auth.toastBack'));
       onSuccess();
     }
   };
@@ -121,52 +124,52 @@ function AuthForm({ mode, setMode, onSuccess }: { mode: Mode; setMode: (m: Mode)
           className="btn btn-ghost"
           onClick={() => {
             signInWithGoogleDemo();
-            toast('Signed in with Google (demo)');
+            toast(t('account.auth.toastGoogle'));
             onSuccess();
           }}
         >
-          <GoogleGlyph /> Google <span className="text-xs font-normal">(demo)</span>
+          <GoogleGlyph /> {t('account.auth.google')} <span className="text-xs font-normal">{t('account.auth.demoTag')}</span>
         </button>
         <button
           type="button"
           className="btn btn-primary"
           onClick={() => {
             signInDemo();
-            toast('Signed in as Sara (demo account)');
+            toast(t('account.auth.toastDemo'));
             onSuccess();
           }}
         >
-          Use demo account
+          {t('account.auth.useDemo')}
         </button>
       </div>
       <div className="flex items-center gap-3 text-xs font-bold text-ink-700 uppercase">
-        <span className="h-0.5 flex-1 bg-blush-200" /> or with email <span className="h-0.5 flex-1 bg-blush-200" />
+        <span className="h-0.5 flex-1 bg-blush-200" /> {t('account.auth.orEmail')} <span className="h-0.5 flex-1 bg-blush-200" />
       </div>
       <form noValidate onSubmit={submit} className="space-y-4">
         {mode === 'register' && (
-          <TextField label="Full name" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} error={errors.fullName} />
+          <TextField label={t('account.auth.fullName')} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} error={errors.fullName && tm(errors.fullName)} />
         )}
-        <TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
+        <TextField label={t('account.auth.email')} type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email && tm(errors.email)} />
         <TextField
-          label="Password"
+          label={t('account.auth.password')}
           type="password"
           autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          error={errors.password}
-          hint="Prototype: passwords are never checked, sent or stored."
+          error={errors.password && tm(errors.password)}
+          hint={t('account.auth.passwordHint')}
         />
         {errors.form && (
           <p role="alert" className="rounded-xl bg-blush-100 px-3 py-2 text-sm font-semibold text-danger-700">
-            {errors.form}
+            {tm(errors.form)}
           </p>
         )}
         <button type="submit" className="btn btn-ink w-full">
-          {mode === 'signin' ? 'sign in' : 'create account'}
+          {mode === 'signin' ? t('account.auth.signIn') : t('account.auth.createAccount')}
         </button>
       </form>
       <p className="text-center text-sm text-ink-700">
-        {mode === 'signin' ? 'New here?' : 'Already have an account?'}{' '}
+        {mode === 'signin' ? t('account.auth.newHere') : t('account.auth.haveAccount')}{' '}
         <button
           type="button"
           className="font-bold text-coral-700 underline underline-offset-2"
@@ -175,7 +178,7 @@ function AuthForm({ mode, setMode, onSuccess }: { mode: Mode; setMode: (m: Mode)
             setMode(mode === 'signin' ? 'register' : 'signin');
           }}
         >
-          {mode === 'signin' ? 'Create an account' : 'Sign in'}
+          {mode === 'signin' ? t('account.auth.switchRegister') : t('account.auth.switchSignIn')}
         </button>
       </p>
     </div>

@@ -2,6 +2,7 @@ import type { SVGProps } from 'react';
 import { COATS, FEATURES, getCoat } from './palette';
 import { PetIllustration } from './PetIllustration';
 import type { PetAvatar } from '@/types/models';
+import { useI18n } from '@/i18n';
 
 /**
  * Scene illustrations. All share the PetIllustration palette and flat style.
@@ -239,6 +240,7 @@ export function DemoMap({
   onPinClick?: (id: string) => void;
   className?: string;
 }) {
+  const { t } = useI18n();
   const fills = { coral: 'var(--color-coral-500)', mint: 'var(--color-mint-700)', ink: 'var(--color-ink-900)' };
   return (
     <div className={`relative overflow-hidden rounded-[var(--radius-blob)] bg-[#f3ead9] ${className ?? ''}`}>
@@ -275,7 +277,7 @@ export function DemoMap({
           </Tag>
         );
       })}
-      <span className="absolute right-3 bottom-2 rounded bg-cream/80 px-1.5 text-[10px] font-bold text-ink-700">Illustrative demo map · not to scale</span>
+      <span className="absolute end-3 bottom-2 rounded bg-cream/80 px-1.5 text-[10px] font-bold text-ink-700">{t('common.map.caption')}</span>
     </div>
   );
 }

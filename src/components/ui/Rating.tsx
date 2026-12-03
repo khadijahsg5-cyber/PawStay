@@ -1,9 +1,12 @@
 import { useId } from 'react';
 import { PawPrint } from 'lucide-react';
+import { useI18n } from '@/i18n';
+import { formatNumber } from '@/utils/format';
 
 /** Read-only rating shown as paws. */
 export function RatingPaws({ value, count, size = 16, className = '' }: { value: number; count?: number; size?: number; className?: string }) {
-  if (count === 0) return <span className={`text-sm text-ink-700 ${className}`}>No PawStay reviews yet</span>;
+  const { t } = useI18n();
+  if (count === 0) return <span className={`text-sm text-ink-700 ${className}`}>{t('common.rating.noReviews')}</span>;
   const rounded = Math.round(value);
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`}>
@@ -14,8 +17,8 @@ export function RatingPaws({ value, count, size = 16, className = '' }: { value:
       </span>
       <span className="text-sm font-bold">
         {value.toFixed(1)}
-        <span className="sr-only"> out of 5</span>
-        {count !== undefined && <span className="font-normal text-ink-700"> ({count})</span>}
+        <span className="sr-only">{t('common.rating.outOf5')}</span>
+        {count !== undefined && <span className="font-normal text-ink-700"> ({formatNumber(count)})</span>}
       </span>
     </span>
   );
@@ -25,10 +28,11 @@ export function RatingPaws({ value, count, size = 16, className = '' }: { value:
 export function RatingInput({ value, onChange, error }: { value: number; onChange: (v: number) => void; error?: string }) {
   const name = useId();
   const errorId = useId();
-  const words = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+  const { t } = useI18n();
+  const words = ['', t('common.rating.poor'), t('common.rating.fair'), t('common.rating.good'), t('common.rating.veryGood'), t('common.rating.excellent')];
   return (
     <fieldset aria-describedby={error ? errorId : undefined}>
-      <legend className="mb-1.5 text-sm font-bold">Your rating</legend>
+      <legend className="mb-1.5 text-sm font-bold">{t('common.rating.yourRating')}</legend>
       <div className="flex items-center gap-1">
         {[1, 2, 3, 4, 5].map((i) => (
           <label key={i} className="cursor-pointer rounded-full p-1 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-coral-700">
@@ -39,11 +43,11 @@ export function RatingInput({ value, onChange, error }: { value: number; onChang
               className={`transition-transform duration-200 hover:scale-110 ${i <= value ? 'fill-coral-500 text-coral-500' : 'text-blush-300'}`}
             />
             <span className="sr-only">
-              {i} {i === 1 ? 'paw' : 'paws'} - {words[i]}
+              {t('common.rating.option', { paws: t('common.rating.paws', { count: i }), word: words[i]! })}
             </span>
           </label>
         ))}
-        <span className="ml-2 text-sm font-bold text-ink-700" aria-hidden>
+        <span className="ms-2 text-sm font-bold text-ink-700" aria-hidden>
           {words[value]}
         </span>
       </div>

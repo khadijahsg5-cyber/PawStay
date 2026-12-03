@@ -11,16 +11,18 @@ import { CatInBox, FacilityScene } from '@/components/illustrations/scenes';
 import { PetIllustration } from '@/components/illustrations/PetIllustration';
 import { useAuthUI } from '@/features/account/AuthDialog';
 import { formatAge, formatSar } from '@/utils/format';
+import { useI18n, type TKey } from '@/i18n';
 
-const TABS: Array<{ type: SavedItemType; label: string }> = [
-  { type: 'facility', label: 'Stays' },
-  { type: 'listing', label: 'Pets' },
-  { type: 'clinic', label: 'Vets' },
+const TABS: Array<{ type: SavedItemType; label: TKey; browse: TKey }> = [
+  { type: 'facility', label: 'saved.tabStays', browse: 'saved.browseStays' },
+  { type: 'listing', label: 'saved.tabPets', browse: 'saved.browsePets' },
+  { type: 'clinic', label: 'saved.tabVets', browse: 'saved.browseVets' },
 ];
 
 export function SavedPage() {
   const { user, saved, listings, toggleSaved } = useApp();
   const { openAuth } = useAuthUI();
+  const { t } = useI18n();
   const [tab, setTab] = useState<SavedItemType>('facility');
 
   if (!user) {
@@ -28,14 +30,14 @@ export function SavedPage() {
       <div className="mx-auto max-w-xl px-6 py-16">
         <EmptyState
           art={<CatInBox coat="ginger" mood="curious" />}
-          title="your saved spot"
+          title={t('saved.signedOutTitle')}
           action={
-            <button type="button" className="btn btn-ink" onClick={() => openAuth('signin', 'Sign in to see your saved items.')}>
-              Sign in
+            <button type="button" className="btn btn-ink" onClick={() => openAuth('signin', t('saved.signInReason'))}>
+              {t('common.signIn')}
             </button>
           }
         >
-          Sign in to keep a shortlist of stays, pets and vets.
+          {t('saved.signedOutBody')}
         </EmptyState>
       </div>
     );
@@ -46,7 +48,7 @@ export function SavedPage() {
   const items = mine.filter((s) => s.itemType === tab).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 
   const remove = (itemId: string) => (
-    <button type="button" onClick={() => toggleSaved(tab, itemId)} className="relative z-10 grid size-9 place-items-center rounded-full hover:bg-blush-100" aria-label="Remove from saved">
+    <button type="button" onClick={() => toggleSaved(tab, itemId)} className="relative z-10 grid size-9 place-items-center rounded-full hover:bg-blush-100" aria-label={t('saved.remove')}>
       <Heart size={18} className="fill-coral-500 text-coral-500" aria-hidden />
     </button>
   );
@@ -54,20 +56,21 @@ export function SavedPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <h1 className="heading-playful text-5xl">
-        saved<span className="dot">.</span>
+        {t('saved.title')}
+        <span className="dot">{t('common.dot')}</span>
       </h1>
-      <div role="tablist" aria-label="Saved item types" className="mt-6 inline-flex rounded-full bg-blush-100 p-1">
-        {TABS.map((t) => (
+      <div role="tablist" aria-label={t('saved.tabsLabel')} className="mt-6 inline-flex rounded-full bg-blush-100 p-1">
+        {TABS.map((item) => (
           <button
-            key={t.type}
+            key={item.type}
             role="tab"
             type="button"
-            aria-selected={tab === t.type}
+            aria-selected={tab === item.type}
             aria-controls="saved-panel"
-            onClick={() => setTab(t.type)}
-            className={`rounded-full px-5 py-2 font-bold ${tab === t.type ? 'bg-ink-900 text-cream' : 'hover:bg-blush-200'}`}
+            onClick={() => setTab(item.type)}
+            className={`rounded-full px-5 py-2 font-bold ${tab === item.type ? 'bg-ink-900 text-cream' : 'hover:bg-blush-200'}`}
           >
-            {t.label} <span className="text-sm opacity-80">({count(t.type)})</span>
+            {t(item.label)} <span className="text-sm opacity-80">{t('saved.tabCount', { count: count(item.type) })}</span>
           </button>
         ))}
       </div>
@@ -76,14 +79,14 @@ export function SavedPage() {
         {items.length === 0 ? (
           <EmptyState
             art={<CatInBox coat="smoke" mood="sleepy" />}
-            title="nothing saved yet"
+            title={t('saved.emptyTitle')}
             action={
               <Link className="btn btn-primary" to={tab === 'facility' ? paths.stays : tab === 'listing' ? paths.adoption : paths.vets}>
-                Browse {TABS.find((t) => t.type === tab)!.label.toLowerCase()}
+                {t(TABS.find((item) => item.type === tab)!.browse)}
               </Link>
             }
           >
-            Tap the heart on anything you like and it will wait for you here.
+            {t('saved.emptyBody')}
           </EmptyState>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2">
@@ -99,7 +102,7 @@ export function SavedPage() {
                         {f.name}
                       </Link>
                       <p className="text-sm text-ink-700">
-                        {f.location.district} · {formatSar(f.pricePerNightSar)}/night
+                        {t('saved.pricePerNight', { district: f.location.district, price: formatSar(f.pricePerNightSar) })}
                       </p>
                     </div>
                     {remove(f.id)}
@@ -118,7 +121,7 @@ export function SavedPage() {
                       </Link>
                       <p className="text-sm text-ink-700">
                         {formatAge(l.ageMonths)} · {l.district}
-                        {l.status !== 'available' && ` · ${l.status}`}
+                        {l.status !== 'available' && ` · ${t(`common.listingStatus.${l.status}`)}`}
                       </p>
                     </div>
                     {remove(l.id)}
@@ -134,7 +137,7 @@ export function SavedPage() {
                       {c.name}
                     </Link>
                     <p className="text-sm text-ink-700">
-                      {c.location.district} · {c.emergency.available ? 'Emergency care' : 'No emergency service'}
+                      {c.location.district} · {c.emergency.available ? t('saved.emergency') : t('saved.noEmergency')}
                     </p>
                   </div>
                   {remove(c.id)}

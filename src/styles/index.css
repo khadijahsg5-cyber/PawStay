@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/fredoka';
 @import '@fontsource-variable/nunito';
+/* Arabic: only downloaded when Arabic glyphs are on the page (unicode-range). */
+@import '@fontsource-variable/noto-sans-arabic';
 
 /*
  * PawStay design tokens.
@@ -47,6 +49,12 @@
   /* Type */
   --font-display: 'Fredoka Variable', ui-rounded, 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Nunito Variable', 'Segoe UI', system-ui, sans-serif;
+  /*
+   * Arabic: "Snaga Arabic" is used if it is installed or added as
+   * @font-face (see docs/design-system.md), then Noto Sans Arabic. Latin
+   * text inside Arabic pages (brand name, numbers) falls through to Nunito.
+   */
+  --font-arabic: 'Snaga Arabic', 'Noto Sans Arabic Variable', 'Nunito Variable', 'Segoe UI', sans-serif;
 
   /* Shapes: deliberately varied rather than one radius everywhere */
   --radius-pill: 999px;
@@ -213,6 +221,14 @@ dialog.pawstay-drawer[open] {
   from { transform: translateX(100%); }
   to { transform: none; }
 }
+/* In RTL the drawer sits on the left, so it slides in from the left. */
+[dir='rtl'] dialog.pawstay-drawer[open] {
+  animation-name: drawer-in-rtl;
+}
+@keyframes drawer-in-rtl {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
 
 .toast-in {
   animation: toast-in 280ms var(--ease-bounce);
@@ -224,7 +240,7 @@ dialog.pawstay-drawer[open] {
 
 .skip-link {
   position: absolute;
-  left: 1rem;
+  inset-inline-start: 1rem;
   top: -3rem;
   z-index: 100;
   padding: 0.5rem 1rem;
@@ -235,4 +251,35 @@ dialog.pawstay-drawer[open] {
 }
 .skip-link:focus {
   top: 1rem;
+}
+
+/* ---- Arabic & right-to-left ----------------------------------------------
+ * Kept outside @layer on purpose: unlayered rules win over Tailwind
+ * utilities, so these fixes apply even where a page sets its own
+ * leading/tracking utility classes.
+ */
+html:lang(ar) {
+  --font-display: var(--font-arabic);
+  --font-body: var(--font-arabic);
+}
+
+/* Letter-spacing breaks the joins between Arabic letters. */
+html:lang(ar) * {
+  letter-spacing: normal !important;
+}
+
+/* Arabic glyphs are taller (dots, descenders): give headings more room. */
+html:lang(ar) :is(h1, h2, h3, h4, .heading-playful) {
+  line-height: 1.35;
+}
+html:lang(ar) body {
+  line-height: 1.7;
+}
+
+/* Mirror the shapes that have one "squared" corner. */
+[dir='rtl'] {
+  --radius-blob: 2.25rem 2.25rem 0.75rem 2.25rem;
+}
+[dir='rtl'] .btn-ink {
+  border-radius: 1rem 1rem 0.25rem 1rem;
 }

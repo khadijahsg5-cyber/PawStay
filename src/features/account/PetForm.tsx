@@ -7,6 +7,7 @@ import { CheckboxCard, SelectField, Segmented, TextArea, TextField } from '@/com
 import { nowISO } from '@/services/id';
 import { AvatarPicker } from './AvatarPicker';
 import { validatePet, type PetInput } from './logic';
+import { useI18n, type Message } from '@/i18n';
 
 const EMPTY: PetInput = {
   name: '',
@@ -23,10 +24,12 @@ const EMPTY: PetInput = {
 export function PetForm({ pet, onDone }: { pet?: Pet; onDone: (pet: Pet | null) => void }) {
   const { savePet } = useApp();
   const toast = useToast();
+  const { t, tm } = useI18n();
   const [form, setForm] = useState<PetInput>(() => (pet ? { ...pet } : EMPTY));
   const [years, setYears] = useState(Math.floor((pet?.ageMonths ?? EMPTY.ageMonths) / 12));
   const [months, setMonths] = useState((pet?.ageMonths ?? EMPTY.ageMonths) % 12);
-  const [errors, setErrors] = useState<Partial<Record<keyof PetInput, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof PetInput, Message>>>({});
+  const err = (k: keyof PetInput) => (errors[k] ? tm(errors[k]) : undefined);
 
   const set = <K extends keyof PetInput>(key: K, value: PetInput[K]) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -37,7 +40,7 @@ export function PetForm({ pet, onDone }: { pet?: Pet; onDone: (pet: Pet | null) 
     setErrors(errs);
     if (Object.keys(errs).length) return;
     const saved = savePet(input, pet?.id);
-    toast(pet ? `${saved.name}'s profile updated` : `${saved.name} added to your pets`);
+    toast(pet ? t('account.pet.toastUpdated', { name: saved.name }) : t('account.pet.toastAdded', { name: saved.name }));
     onDone(saved);
   };
 
@@ -51,35 +54,35 @@ export function PetForm({ pet, onDone }: { pet?: Pet; onDone: (pet: Pet | null) 
   return (
     <form noValidate onSubmit={submit} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Name" value={form.name} onChange={(e) => set('name', e.target.value)} error={errors.name} />
+        <TextField label={t('account.pet.name')} value={form.name} onChange={(e) => set('name', e.target.value)} error={err('name')} />
         <Segmented
-          label="Species"
+          label={t('account.pet.species')}
           value={form.species}
           options={[
-            { value: 'cat', label: 'Cat' },
-            { value: 'dog', label: 'Dog' },
+            { value: 'cat', label: t('common.species.cat') },
+            { value: 'dog', label: t('common.species.dog') },
           ]}
           onChange={(v) => set('species', v)}
         />
-        <TextField label="Breed" optional value={form.breed} onChange={(e) => set('breed', e.target.value)} placeholder="e.g. Domestic shorthair" />
+        <TextField label={t('account.pet.breed')} optional value={form.breed} onChange={(e) => set('breed', e.target.value)} placeholder={t('account.pet.breedPlaceholder')} />
         <Segmented
-          label="Gender"
+          label={t('account.pet.gender')}
           value={form.gender}
           options={[
-            { value: 'female', label: 'Female' },
-            { value: 'male', label: 'Male' },
+            { value: 'female', label: t('common.gender.female') },
+            { value: 'male', label: t('common.gender.male') },
           ]}
           onChange={(v) => set('gender', v)}
         />
         <div className="grid grid-cols-2 gap-3">
-          <SelectField label="Age: years" value={years} onChange={(e) => setYears(Number(e.target.value))} error={errors.ageMonths}>
+          <SelectField label={t('account.pet.ageYears')} value={years} onChange={(e) => setYears(Number(e.target.value))} error={err('ageMonths')}>
             {Array.from({ length: 26 }, (_, i) => (
               <option key={i} value={i}>
                 {i}
               </option>
             ))}
           </SelectField>
-          <SelectField label="months" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+          <SelectField label={t('account.pet.ageMonths')} value={months} onChange={(e) => setMonths(Number(e.target.value))}>
             {Array.from({ length: 12 }, (_, i) => (
               <option key={i} value={i}>
                 {i}
@@ -88,27 +91,27 @@ export function PetForm({ pet, onDone }: { pet?: Pet; onDone: (pet: Pet | null) 
           </SelectField>
         </div>
         <TextField
-          label="Weight (kg)"
+          label={t('account.pet.weight')}
           optional
           type="number"
           step="0.1"
           min="0"
           value={form.weightKg ?? ''}
           onChange={(e) => set('weightKg', e.target.value === '' ? undefined : Number(e.target.value))}
-          error={errors.weightKg}
+          error={err('weightKg')}
         />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <CheckboxCard checked={form.isNeutered} onChange={(v) => set('isNeutered', v)} title="Neutered / spayed" />
-        <CheckboxCard checked={form.vaccinationsUpToDate} onChange={(v) => set('vaccinationsUpToDate', v)} title="Vaccinations up to date" />
+        <CheckboxCard checked={form.isNeutered} onChange={(v) => set('isNeutered', v)} title={t('account.pet.neutered')} />
+        <CheckboxCard checked={form.vaccinationsUpToDate} onChange={(v) => set('vaccinationsUpToDate', v)} title={t('account.pet.vaccinated')} />
       </div>
 
       <div className="rounded-2xl border-2 border-dashed border-ink-500 p-4">
-        <p className="font-bold">Vaccination record</p>
-        <p className="text-sm text-ink-700">Some facilities ask for a copy. Prototype: only the file name is kept, the file is never uploaded.</p>
+        <p className="font-bold">{t('account.pet.record')}</p>
+        <p className="text-sm text-ink-700">{t('account.pet.recordHint')}</p>
         <label className="btn btn-ghost mt-3 cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-coral-700">
-          <Upload size={16} aria-hidden /> {form.vaccinationDocument ? 'Replace file' : 'Attach file'}
+          <Upload size={16} aria-hidden /> {form.vaccinationDocument ? t('account.pet.replaceFile') : t('account.pet.attachFile')}
           <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" onChange={(e) => attachDocument(e.target.files?.[0])} />
         </label>
         {form.vaccinationDocument && (
@@ -119,15 +122,15 @@ export function PetForm({ pet, onDone }: { pet?: Pet; onDone: (pet: Pet | null) 
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextArea label="Temperament" optional value={form.temperament ?? ''} onChange={(e) => set('temperament', e.target.value)} placeholder="Shy with strangers, loves feather toys..." />
-        <TextArea label="Diet notes" optional value={form.dietaryNotes ?? ''} onChange={(e) => set('dietaryNotes', e.target.value)} placeholder="Renal diet, two meals a day..." />
+        <TextArea label={t('account.pet.temperament')} optional value={form.temperament ?? ''} onChange={(e) => set('temperament', e.target.value)} placeholder={t('account.pet.temperamentPlaceholder')} />
+        <TextArea label={t('account.pet.diet')} optional value={form.dietaryNotes ?? ''} onChange={(e) => set('dietaryNotes', e.target.value)} placeholder={t('account.pet.dietPlaceholder')} />
         <TextArea
-          label="Medical notes & medication"
+          label={t('account.pet.medical')}
           optional
           className="sm:col-span-2"
           value={form.medicalNotes ?? ''}
           onChange={(e) => set('medicalNotes', e.target.value)}
-          hint="Facilities that cannot give medication will tell you before you request a stay."
+          hint={t('account.pet.medicalHint')}
         />
       </div>
 
@@ -135,10 +138,10 @@ export function PetForm({ pet, onDone }: { pet?: Pet; onDone: (pet: Pet | null) 
 
       <div className="flex justify-end gap-3">
         <button type="button" className="btn btn-ghost" onClick={() => onDone(null)}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="submit" className="btn btn-ink">
-          {pet ? 'Save changes' : 'Add pet'}
+          {pet ? t('common.saveChanges') : t('account.pet.add')}
         </button>
       </div>
     </form>

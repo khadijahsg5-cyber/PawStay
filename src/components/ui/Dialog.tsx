@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useI18n } from '@/i18n';
 
 interface DialogProps {
   open: boolean;
@@ -26,6 +27,7 @@ export function Dialog({ open, onClose, title, description, children, variant = 
   const opener = useRef<Element | null>(null);
   const titleId = useId();
   const descId = useId();
+  const { t } = useI18n();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -62,7 +64,7 @@ export function Dialog({ open, onClose, title, description, children, variant = 
       }}
       className={
         variant === 'drawer'
-          ? 'pawstay-drawer m-0 ml-auto h-dvh max-h-none w-full max-w-md bg-cream p-0 text-ink-900'
+          ? 'pawstay-drawer m-0 ms-auto h-dvh max-h-none w-full max-w-md bg-cream p-0 text-ink-900'
           : `pawstay-dialog w-[calc(100%-2rem)] ${widths[size]} rounded-[2rem] bg-cream p-0 text-ink-900`
       }
     >
@@ -84,7 +86,7 @@ export function Dialog({ open, onClose, title, description, children, variant = 
               type="button"
               onClick={onClose}
               className="rounded-full p-2 text-ink-700 transition hover:bg-blush-100 hover:text-ink-900"
-              aria-label="Close dialog"
+              aria-label={t('common.closeDialog')}
             >
               <X aria-hidden size={20} />
             </button>

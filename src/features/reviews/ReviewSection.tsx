@@ -12,12 +12,14 @@ import { EmptyState } from '@/components/ui/misc';
 import { CatInBox } from '@/components/illustrations/scenes';
 import { formatDateTime } from '@/utils/dates';
 import { findUserReview, hasErrors, ratingSummary, validateReview, type ReviewErrors } from './logic';
+import { useI18n, type Message } from '@/i18n';
 
 /** PawStay community reviews for a facility or clinic, with create / edit / delete. */
 export function ReviewSection({ targetType, targetId, placeName }: { targetType: ReviewTargetType; targetId: string; placeName: string }) {
   const { reviews, user, deleteReview } = useApp();
   const { requireAuth } = useAuthUI();
   const toast = useToast();
+  const { t, tm } = useI18n();
   const [editing, setEditing] = useState<Review | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Review | null>(null);
   const [sort, setSort] = useState<'newest' | 'highest' | 'lowest'>('newest');
@@ -37,7 +39,7 @@ export function ReviewSection({ targetType, targetId, placeName }: { targetType:
 
   const startWrite = () => {
     const open = () => setEditing('new');
-    if (requireAuth(`Sign in to review ${placeName}.`, open)) open();
+    if (requireAuth(t('common.reviews.signInReason', { place: placeName }), open)) open();
   };
 
   return (
@@ -45,28 +47,28 @@ export function ReviewSection({ targetType, targetId, placeName }: { targetType:
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 id="reviews-title" className="text-3xl">
-            PawStay reviews
+            {t('common.reviews.title')}
           </h2>
           <RatingPaws value={summary.average} count={summary.count} size={20} className="mt-2" />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {list.length > 1 && (
             <label className="text-sm font-bold">
-              Sort{' '}
+              {t('common.reviews.sort')}{' '}
               <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="field !min-h-9 !w-auto !py-1 text-sm">
-                <option value="newest">Newest</option>
-                <option value="highest">Highest rated</option>
-                <option value="lowest">Lowest rated</option>
+                <option value="newest">{t('common.reviews.newest')}</option>
+                <option value="highest">{t('common.reviews.highest')}</option>
+                <option value="lowest">{t('common.reviews.lowest')}</option>
               </select>
             </label>
           )}
           {mine ? (
             <button type="button" className="btn btn-ghost" onClick={() => setEditing(mine)}>
-              <Pencil size={16} aria-hidden /> Edit your review
+              <Pencil size={16} aria-hidden /> {t('common.reviews.edit')}
             </button>
           ) : (
             <button type="button" className="btn btn-ink" onClick={startWrite}>
-              Write a review
+              {t('common.reviews.write')}
             </button>
           )}
         </div>
@@ -74,8 +76,8 @@ export function ReviewSection({ targetType, targetId, placeName }: { targetType:
 
       {list.length === 0 ? (
         <div className="mt-6">
-          <EmptyState art={<CatInBox coat="smoke" />} title="no reviews yet">
-            Be the first to share how your pet got on at {placeName}.
+          <EmptyState art={<CatInBox coat="smoke" />} title={t('common.reviews.emptyTitle')}>
+            {t('common.reviews.emptyBody', { place: placeName })}
           </EmptyState>
         </div>
       ) : (
@@ -87,23 +89,23 @@ export function ReviewSection({ targetType, targetId, placeName }: { targetType:
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <RatingPaws value={r.rating} />
-                    <h3 className="mt-2 text-lg">{r.title}</h3>
+                    <h3 dir="auto" className="mt-2 text-lg">{r.title}</h3>
                   </div>
                   {own && (
                     <div className="flex gap-1">
-                      <button type="button" className="rounded-full p-2 hover:bg-blush-100" aria-label="Edit your review" onClick={() => setEditing(r)}>
+                      <button type="button" className="rounded-full p-2 hover:bg-blush-100" aria-label={t('common.reviews.edit')} onClick={() => setEditing(r)}>
                         <Pencil size={16} aria-hidden />
                       </button>
-                      <button type="button" className="rounded-full p-2 text-danger-700 hover:bg-blush-100" aria-label="Delete your review" onClick={() => setDeleting(r)}>
+                      <button type="button" className="rounded-full p-2 text-danger-700 hover:bg-blush-100" aria-label={t('common.reviews.delete')} onClick={() => setDeleting(r)}>
                         <Trash size={16} aria-hidden />
                       </button>
                     </div>
                   )}
                 </div>
-                <p className="mt-1 text-ink-800">{r.body}</p>
+                <p dir="auto" className="mt-1 text-ink-800">{r.body}</p>
                 <p className="mt-3 text-sm text-ink-700">
-                  {own ? 'You' : r.authorName} · {formatDateTime(r.createdAt)}
-                  {r.updatedAt !== r.createdAt && ' · edited'}
+                  {t('common.reviews.byline', { author: own ? t('common.reviews.you') : r.authorName, date: formatDateTime(r.createdAt) })}
+                  {r.updatedAt !== r.createdAt && t('common.reviews.edited')}
                 </p>
               </li>
             );
@@ -114,8 +116,8 @@ export function ReviewSection({ targetType, targetId, placeName }: { targetType:
       <Dialog
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing === 'new' ? `Review ${placeName}` : 'Edit your review'}
-        description="Your review is public to other PawStay users. Be kind and specific."
+        title={editing === 'new' ? t('common.reviews.dialogNew', { place: placeName }) : t('common.reviews.edit')}
+        description={t('common.reviews.dialogDesc')}
       >
         {editing !== null && (
           <ReviewForm
@@ -133,13 +135,13 @@ export function ReviewSection({ targetType, targetId, placeName }: { targetType:
         onConfirm={() => {
           if (!deleting) return;
           const res = deleteReview(deleting.id);
-          toast(res.ok ? 'Review deleted' : res.error, res.ok ? 'info' : 'error');
+          toast(res.ok ? t('common.reviews.toastDeleted') : tm(res.error), res.ok ? 'info' : 'error');
         }}
-        title="Delete your review?"
-        confirmLabel="Delete review"
+        title={t('common.reviews.deleteTitle')}
+        confirmLabel={t('common.reviews.deleteConfirm')}
         destructive
       >
-        Your review of {placeName} will be removed permanently.
+        {t('common.reviews.deleteBody', { place: placeName })}
       </ConfirmDialog>
     </section>
   );
@@ -158,10 +160,12 @@ export function ReviewForm({
 }) {
   const { createReview, updateReview } = useApp();
   const toast = useToast();
+  const { t, tm } = useI18n();
   const [rating, setRating] = useState<number>(existing?.rating ?? 0);
   const [title, setTitle] = useState(existing?.title ?? '');
   const [body, setBody] = useState(existing?.body ?? '');
-  const [errors, setErrors] = useState<ReviewErrors & { form?: string }>({});
+  const [errors, setErrors] = useState<ReviewErrors & { form?: Message }>({});
+  const err = (k: keyof ReviewErrors) => (errors[k] ? tm(errors[k]) : undefined);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -171,26 +175,26 @@ export function ReviewForm({
     if (hasErrors(errs)) return;
     const res = existing ? updateReview(existing.id, input) : createReview(targetType, targetId, input);
     if (!res.ok) return setErrors({ form: res.error });
-    toast(existing ? 'Review updated' : 'Thanks! Your review is live');
+    toast(existing ? t('common.reviews.toastUpdated') : t('common.reviews.toastPosted'));
     onDone();
   };
 
   return (
     <form noValidate onSubmit={submit} className="space-y-4">
-      <RatingInput value={rating} onChange={setRating} error={errors.rating} />
-      <TextField label="Title" value={title} onChange={(e) => setTitle(e.target.value)} error={errors.title} maxLength={80} placeholder="e.g. Calm, clean and caring" />
-      <TextArea label="Your review" value={body} onChange={(e) => setBody(e.target.value)} error={errors.body} maxLength={1000} hint={`${body.trim().length}/1000 characters`} />
+      <RatingInput value={rating} onChange={setRating} error={err('rating')} />
+      <TextField label={t('common.reviews.titleLabel')} value={title} onChange={(e) => setTitle(e.target.value)} error={err('title')} maxLength={80} placeholder={t('common.reviews.titlePlaceholder')} />
+      <TextArea label={t('common.reviews.bodyLabel')} value={body} onChange={(e) => setBody(e.target.value)} error={err('body')} maxLength={1000} hint={t('common.reviews.bodyHint', { count: body.trim().length })} />
       {errors.form && (
         <p role="alert" className="text-sm font-semibold text-danger-700">
-          {errors.form}
+          {tm(errors.form)}
         </p>
       )}
       <div className="flex justify-end gap-3">
         <button type="button" className="btn btn-ghost" onClick={onDone}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="submit" className="btn btn-ink">
-          {existing ? 'Save changes' : 'Post review'}
+          {existing ? t('common.saveChanges') : t('common.reviews.post')}
         </button>
       </div>
     </form>

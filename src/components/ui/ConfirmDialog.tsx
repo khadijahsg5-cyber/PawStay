@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Dialog } from './Dialog';
+import { useI18n } from '@/i18n';
 
 /** "Are you sure?" dialog for destructive or important actions. */
 export function ConfirmDialog({
@@ -19,12 +20,13 @@ export function ConfirmDialog({
   confirmLabel: string;
   destructive?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <Dialog open={open} onClose={onClose} title={title} size="sm">
       <div className="text-ink-700">{children}</div>
       <div className="mt-6 flex flex-wrap justify-end gap-3">
         <button type="button" className="btn btn-ghost" onClick={onClose}>
-          Keep it
+          {t('common.keepIt')}
         </button>
         <button
           type="button"

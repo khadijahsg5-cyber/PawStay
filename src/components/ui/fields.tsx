@@ -1,5 +1,6 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Check } from 'lucide-react';
+import { useI18n } from '@/i18n';
 
 /**
  * Form controls. Every control has a visible <label>, and errors/hints are
@@ -19,12 +20,13 @@ function FieldShell({ label, error, hint, optional, children, className = '' }: 
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
+  const { t } = useI18n();
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined;
   return (
     <div className={className}>
       <label htmlFor={inputId} className="mb-1.5 block text-sm font-bold text-ink-900">
         {label}
-        {optional && <span className="ml-1 font-normal text-ink-500">(optional)</span>}
+        {optional && <span className="ms-1 font-normal text-ink-500">{t('common.optional')}</span>}
       </label>
       {children({ inputId, describedBy, invalid: !!error })}
       {hint && !error && (

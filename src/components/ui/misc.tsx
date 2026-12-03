@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Heart } from 'lucide-react';
+import { useI18n } from '@/i18n';
 
 /** Empty state with an illustration, message and optional action. */
 export function EmptyState({ art, title, children, action }: { art: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
@@ -18,12 +19,13 @@ export function EmptyState({ art, title, children, action }: { art: ReactNode; t
 
 /** Heart toggle for saving items. aria-pressed tells assistive tech the state. */
 export function SaveToggle({ saved, onToggle, label, variant = 'icon' }: { saved: boolean; onToggle: () => void; label: string; variant?: 'icon' | 'button' }) {
-  const text = saved ? `Remove ${label} from saved` : `Save ${label}`;
+  const { t } = useI18n();
+  const text = saved ? t('common.save.remove', { name: label }) : t('common.save.add', { name: label });
   if (variant === 'button') {
     return (
       <button type="button" className="btn btn-ghost" aria-pressed={saved} onClick={onToggle}>
         <Heart aria-hidden size={18} className={`transition-transform ${saved ? 'heart-pop fill-coral-500 text-coral-500' : ''}`} />
-        {saved ? 'Saved' : 'Save'}
+        {saved ? t('common.save.saved') : t('common.save.save')}
         <span className="sr-only"> {label}</span>
       </button>
     );
@@ -43,16 +45,18 @@ export function SaveToggle({ saved, onToggle, label, variant = 'icon' }: { saved
 }
 
 /** Small honest label for fictional / simulated content. */
-export function DemoBadge({ children = 'Fictional demo data' }: { children?: ReactNode }) {
+export function DemoBadge({ children }: { children?: ReactNode }) {
+  const { t } = useI18n();
   return (
     <span className="inline-flex items-center rounded-md border border-dashed border-ink-500 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-700 uppercase">
-      {children}
+      {children ?? t('common.demoBadge')}
     </span>
   );
 }
 
 /** Paw-print loading indicator. */
-export function PawLoader({ label = 'Loading' }: { label?: string }) {
+export function PawLoader({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <div role="status" className="flex items-center justify-center gap-2 py-10 text-coral-500">
       {[0, 1, 2, 3].map((i) => (
@@ -64,7 +68,7 @@ export function PawLoader({ label = 'Loading' }: { label?: string }) {
           <circle cx="18" cy="10" r="2.2" fill="currentColor" />
         </svg>
       ))}
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{label ?? t('common.loading')}</span>
     </div>
   );
 }
