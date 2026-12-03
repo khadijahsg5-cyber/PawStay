@@ -97,3 +97,53 @@ implemented Phases 2-6 in one pass instead of stopping for a report after each p
 - `npm run check` (lint, typecheck, 60/60 tests, build) passed on 2026-12-02.
 - Headless Chrome screenshots of all main pages at desktop and phone width were inspected (see `testing.md`).
 - Not done: screen-reader testing, real-device testing, usability testing with participants.
+
+## Session 2 - 2026-12-03: English / Arabic with right-to-left layout
+
+### Prompt
+
+Add an English/Arabic language switcher (header, desktop and mobile), translate all UI text into warm, natural
+Arabic for pet owners in Jeddah, mirror the layout for RTL without redesigning it, keep the seed data in English,
+store all text in editable `en.json` / `ar.json` files, add tests and docs, and open a pull request.
+
+### What was built
+
+- `src/i18n`: dictionaries (≈850 English keys; Arabic adds the extra plural forms), a typed `translate()` with
+  `Intl.PluralRules`, English fallback, a language store persisted as `pawstay:v1:language`, `useI18n()` and `<Trans>`.
+- Every page and component now reads its text from the dictionaries, including aria-labels, toasts, dialogs and
+  page titles. Enum labels moved out of `utils/format.ts` into `common.*` keys.
+- Validation and store errors return `{ code, values }` messages instead of English strings.
+- RTL: ~50 directional classes converted to logical ones, arrows flipped, mirrored blob corners and drawer
+  animation, `<bdi>` / `dir="auto"` for phone numbers, addresses and seed text.
+- Arabic font stack (Snaga Arabic if present → Noto Sans Arabic → Nunito) with Arabic-specific line-height and no
+  letter-spacing.
+
+### Decisions
+
+| Decision | Reason |
+|---|---|
+| Small custom i18n layer instead of react-i18next | Two languages and simple lookups; typed keys catch mistakes at build time; no dependency |
+| Logic returns message codes | Keeps `logic.ts` pure and language-neutral; tests assert codes, not wording |
+| Arabic dictionary lazy-loaded | Bundling it pushed the main chunk back over 500 kB, undoing the Session 1 fix |
+| Key-parity test compares keys with plural suffixes removed | Arabic needs six plural forms where English needs two; "same keys" is checked on the base keys |
+| Native date inputs kept | Their placeholder comes from the browser locale; replacing them would be a redesign |
+| Footer edit in the working tree was stashed, not committed | It replaced the honest "all data is fictional" notice, which this task requires to keep |
+
+### Problems found and how they were fixed
+
+| Problem | How it was found | Fix |
+|---|---|---|
+| Multi-line replacements silently missed | Script reported missing patterns | Files use CRLF; the edit helper normalises line endings |
+| Language toggle visible and header overflowing at 360px | Headless Chrome screenshot | Display class was set by both the component and the caller; caller now owns it |
+| Avatar initials showed `)S` in RTL | Screenshot | Pre-existing: initials took "(" from "Sara (demo)"; now only words starting with a letter |
+| English seed sentences with punctuation on the wrong side | Screenshot of a clinic page | `dir="auto"` on seed/user text, `<bdi>` on addresses |
+| Home page crashed in tests | New language test was the first to render `/` | jsdom lacks `ResizeObserver` and SVG path geometry; stubbed in `tests/setup.ts` |
+| Fallback test used the real `ar.json` | Test failure | Setup had already imported the core; the test now resets modules before importing |
+
+### Verification
+
+- `npm run check` (lint, typecheck, 71/71 tests, build) passed on 2026-12-03.
+- Headless Chrome screenshots in Arabic at 1280px and 360px: home, find a stay, compare dialog, filter drawer,
+  facility and clinic pages, vets list with demo map, reservation form with error summary, listing form with
+  errors, auth dialog and style guide.
+- Not done: review of the Arabic wording by a native speaker (listed in the pull request), screen-reader testing in Arabic.

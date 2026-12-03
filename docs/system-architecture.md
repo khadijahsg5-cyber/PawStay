@@ -39,6 +39,7 @@ fictional seed data ships with the app, and the user's own demo actions are pers
 | Features | `src/features/{boarding,adoption,veterinary,account}` | Feature-specific components + logic |
 | Pages | `src/pages` | Route-level composition only |
 | App | `src/app` | Router and route map (`paths.ts`) |
+| Translations | `src/i18n` | `en.json` / `ar.json`, the translation core and the `useI18n` hook |
 
 **Rule of thumb:** pages compose, features decide, logic computes, services persist.
 
@@ -89,16 +90,43 @@ facing the direction of travel. Motion values update the DOM directly without Re
 the page content, so it cannot cover text or controls. It is lazy-loaded so the page is readable before the motion
 library arrives. With `prefers-reduced-motion` the full thread is shown and nothing moves.
 
+## Internationalisation (English / Arabic)
+
+PawStay uses a small typed translation layer in `src/i18n` instead of an i18n library: the app needs two languages,
+plain string lookup, plurals and interpolation, which fit in about 150 lines.
+
+| Piece | Role |
+|---|---|
+| `en.json`, `ar.json` | All UI text, same keys, grouped by area (`nav`, `home`, `stays`, `facility`, `reserve`, `adopt`, `listing`, `vets`, `account`, `saved`, `common`, `errors`) |
+| `core.ts` | `translate(key, values)`, plural selection with `Intl.PluralRules` (`_zero … _other`), English fallback, the current-language store, `<html lang dir>` and `document.title` |
+| `messages.ts` | `Message = { code, values }`: what pure logic returns instead of English sentences |
+| `index.tsx` | `useI18n()` → `{ t, tm, lang, dir, setLanguage }`, and `<Trans>` for strings containing `<strong>` |
+
+- **Typed keys.** `TKey` is derived from `en.json`, so a wrong or missing key fails `npm run typecheck`.
+- **Logic stays pure.** Validation in `features/*/logic.ts` returns message codes (e.g. `msg('minNights', { count: 2 })`);
+  only `import type`/a tiny `msg()` helper are used there, never React or the dictionaries. The UI calls `tm(message)`.
+  Values that depend on the language are passed as `{ age }`, `{ term }` or `{ list }` and formatted at display time.
+- **State.** The language is a tiny external store read with `useSyncExternalStore`, persisted with the existing
+  storage service as `pawstay:v1:language` (default English). A demo reset keeps the language. Because it is a module
+  store, even the error page (rendered outside the providers) is translated.
+- **Loading.** English is bundled. `ar.json` is a separate chunk loaded on demand; `main.tsx` awaits
+  `loadStoredLanguage()` before the first render, so Arabic visitors never see an English flash.
+- **Formatting.** `formatDate`, `formatDateTime`, `formatSar`, `formatAge` and `formatList` use the current language.
+  Arabic uses `ar-SA-u-ca-gregory-nu-latn`: Gregorian calendar, 0-9 digits.
+- **Not translated:** seed data in `src/data` (names, descriptions, reviews, districts) and anything users type.
+  Temperament tags from the fixed vocabulary are stored in English and translated on display.
+
 ## Performance
 
 Every page except Home is code-split with React Router's `lazy` routes. The yarn animation is lazy-loaded inside Home.
 Production build (2026-12-02): main chunk 439 kB (137 kB gzip), YarnTrail chunk 149 kB (51 kB gzip), page chunks
-4-15 kB each.
+4-15 kB each. After adding Arabic (2026-12-03): main chunk 473 kB (147 kB gzip, includes the English dictionary);
+the Arabic dictionary is a separate 49 kB (15 kB gzip) chunk loaded only for Arabic visitors.
 
 ## Persistence
 
 `src/services/storage.ts` wraps LocalStorage with namespaced, versioned keys
-(`pawstay:v1:<name>`), safe JSON parsing (corrupted data falls back to defaults) and a demo reset
+(`pawstay:v1:<name>`, including `pawstay:v1:language`), safe JSON parsing (corrupted data falls back to defaults) and a demo reset
 that removes only PawStay keys. **LocalStorage is a prototype mechanism, not a secure database.**
 
 ## Key technology decisions

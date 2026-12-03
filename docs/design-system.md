@@ -53,6 +53,18 @@ lowercase `pawstay.` in Fredoka with a coral full stop. The tail wags on hover (
 - **Fredoka** (variable) - display and headings. Section headings use the lowercase playful style
   with a coral full stop (`.heading-playful`).
 - **Nunito** (variable) - body and UI text.
+- **Arabic** (`<html lang="ar">`): `--font-display` and `--font-body` both switch to `--font-arabic`:
+  `"Snaga Arabic"` → `"Noto Sans Arabic Variable"` (bundled via `@fontsource-variable/noto-sans-arabic`,
+  `font-display: swap`) → Nunito → sans-serif. Noto's file only covers Arabic code points, so it is only
+  downloaded when Arabic text is on screen, and Latin words inside Arabic text (brand name, seed data) stay in Nunito.
+  - *Snaga Arabic* is not bundled because no font files were provided. To use it, add the files to `public/fonts/`
+    and an `@font-face { font-family: 'Snaga Arabic'; src: url('/fonts/…woff2') format('woff2'); font-display: swap; }`
+    to `src/styles/index.css`; the stack picks it up automatically.
+  - Arabic headings use line-height 1.35 (body 1.7) because Arabic dots and descenders need more room than
+    Fredoka's tight 1.1, and letter-spacing is forced to `normal` (tracking breaks the joins between Arabic letters).
+    These rules live outside Tailwind's layers so they also beat utilities such as `leading-[1.02]` or `tracking-wide`.
+  - `.heading-playful` lowercasing has no effect in Arabic; the coral full stop stays, and question headings use the
+    Arabic question mark (؟) via `common.questionMark`.
 
 ## Shape & elevation
 
@@ -88,6 +100,38 @@ Scenes in `src/components/illustrations/scenes.tsx` reuse these characters and t
 | Grumpy tuxedo cat | Error page ("someone knocked something over.") |
 | Curious black cat | 404 page ("this page wandered off.") |
 | Paw prints | Loading indicator and rating display |
+
+## Right-to-left (Arabic)
+
+The layout is not redesigned for Arabic; it is mirrored.
+
+- Spacing and position use **logical Tailwind classes** (`ms-/me-`, `ps-/pe-`, `start-/end-`, `text-start/end`,
+  `rounded-s/e`, `border-s/e`) so they flip automatically with `dir="rtl"`.
+- Back/next arrows flip with `rtl:-scale-x-100`. The logo, pet illustrations, paw ratings, the demo map and the
+  homepage yarn animation are **not** mirrored (the map is geography, the yarn layer is positioned in pixels).
+- Shapes with one squared corner (`--radius-blob`, `.btn-ink`, hero panels) move that corner to the other side.
+- The filter drawer opens from the left in RTL.
+- Phone numbers, addresses and e-mail addresses are isolated with `<bdi>` / `dir="ltr"`; seed data and user-written
+  text use `dir="auto"` so English sentences keep their punctuation in the right place inside Arabic pages.
+
+## Arabic voice
+
+PawStay in Arabic should feel like a warm community of pet owners in Jeddah, a space that speaks to the pet lover
+in you, not a formal or machine translation.
+
+- Friendly, simple Modern Standard Arabic that Saudi users find natural. Light warmth is welcome; avoid heavy
+  dialect and stiff official wording.
+- Speak to the user directly and kindly, as one pet parent to another ("قطّتك", "رفيقك الصغير", "عائلة PawStay").
+- Rewrite, don't translate word for word. Examples:
+  - Hero: "مجتمع لكل من يحب حيوانه الأليف — هنا تجد له إقامة دافئة، وبيتًا جديدًا، وطبيبًا يثق به."
+  - Empty saved list: "لم تحفظ شيئًا بعد… تصفّح على راحتك، وكل ما يعجبك سيكون هنا."
+  - Stay request sent: "وصل طلبك! بانتظار رد المكان، وسنبقيك على اطّلاع."
+  - Adoption: "كل حيوان هنا ينتظر عائلة تحبه."
+- Keep functional text clear: errors, form labels and requirements are short and precise. Save the warmth for
+  headings, empty states, confirmations and intros.
+- Never imply payments or confirmed bookings. A request is always "طلب" awaiting the facility.
+- Keep the prototype / fictional-data notices honest and clear.
+- Use proper plural forms (zero, one, two, few, many, other), Gregorian dates and 0-9 digits, and prices as "350 ر.س".
 
 ## Motion
 

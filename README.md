@@ -31,6 +31,10 @@ management, saved items, personal stay requests, listings, inquiries and reviews
 PawStay never takes payments. A submitted reservation is always shown as **"Request sent · awaiting facility"**, never
 as a confirmed booking.
 
+**English and Arabic.** A language switch in the header ("العربية" / "English") changes all interface text to warm,
+friendly Arabic and mirrors the layout right-to-left. The choice is remembered in the browser. The fictional seed data
+(facility, clinic and pet names, descriptions and reviews) stays in English, as does anything users type.
+
 ## Design
 
 - Original flat-vector illustration system: every pet is drawn by one parametric SVG component (coat, pattern, mood,
@@ -133,8 +137,21 @@ responsive layouts down to 360px.
 
 ## Future improvements
 
-Real backend and auth · messaging between owners and facilities · facility-side request management · Arabic
-localisation with RTL layout · real maps · browser end-to-end tests (Playwright) · usability study findings.
+Real backend and auth · messaging between owners and facilities · facility-side request management · real maps ·
+browser end-to-end tests (Playwright) · usability study findings · translating the seed data into Arabic.
+
+Arabic localisation with RTL layout is implemented (see *Translations*); the fictional seed data stays English.
+
+## Translations
+
+All interface text lives in two files with the same keys: `src/i18n/en.json` and `src/i18n/ar.json`.
+
+**To change Arabic text, edit src/i18n/ar.json (change the text, keep the keys).**
+
+- Keep `{{placeholders}}` such as `{{name}}` or `{{count}}` exactly as they are; they are filled in by the app.
+- Counted phrases have plural forms: `_zero`, `_one`, `_two`, `_few` (3-10), `_many` (11-99) and `_other`.
+- `<strong>…</strong>` marks bold words.
+- If a key is missing from `ar.json`, the English text is shown instead. `npm test` checks that both files have the same keys.
 
 ## Documentation
 
