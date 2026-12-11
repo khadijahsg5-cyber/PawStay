@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
+  // GitHub Pages serves the site from /PawStay/; local dev and tests use /.
+  base: process.env.PAGES_BASE ?? '/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
